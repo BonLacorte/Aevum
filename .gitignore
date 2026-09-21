@@ -1,0 +1,14 @@
+node_modules/
+.pnpm-store/
+.next/
+dist/
+.test-dist/
+coverage/
+*.tsbuildinfo
+apps/api/src/generated/
+.env
+.env.*
+!.env.example
+*.log
+output/playwright/
+.playwright-cli/

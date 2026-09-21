@@ -1,0 +1,139 @@
+:root {
+  color-scheme: light;
+  --background: #f5f5f0;
+  --ink: #23382e;
+  --muted: #59685f;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--ink);
+  font-family: Arial, Helvetica, sans-serif;
+}
+main {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 48px 28px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 23px;
+  font-weight: 600;
+  letter-spacing: -0.7px;
+}
+.brand-mark {
+  display: grid;
+  place-items: center;
+  background: var(--ink);
+  color: #fff;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  font-family: Georgia, serif;
+  font-style: italic;
+}
+.intro {
+  margin: 88px 0 36px;
+}
+.eyebrow {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1.3px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+h1 {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 400;
+  font-size: clamp(40px, 7vw, 62px);
+  letter-spacing: -2px;
+  margin: 18px 0;
+  line-height: 1.1;
+}
+.description {
+  font-size: 18px;
+  line-height: 1.6;
+  color: var(--muted);
+  max-width: 470px;
+}
+.status-card {
+  border: 1px solid #d9dfd6;
+  border-radius: 18px;
+  padding: 30px;
+  background: #fff;
+}
+.status-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.status-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #7d8581;
+  flex-shrink: 0;
+}
+.status-dot.reachable {
+  background: #327654;
+}
+.status-dot.unavailable {
+  background: #b35328;
+}
+h2 {
+  font-size: 18px;
+  line-height: 1.4;
+  margin: 0;
+}
+.status-card p {
+  color: var(--muted);
+  line-height: 1.6;
+}
+.status-card .note {
+  font-size: 13px;
+  margin: 24px 0;
+}
+button {
+  border: 0;
+  border-radius: 8px;
+  padding: 12px 18px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--ink);
+  cursor: pointer;
+  min-height: 44px;
+}
+button:hover:not(:disabled) {
+  background: #365643;
+}
+button:focus-visible {
+  outline: 3px solid #65886b;
+  outline-offset: 4px;
+}
+button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+footer {
+  margin-top: 28px;
+  color: var(--muted);
+  font-size: 12px;
+}
+@media (max-width: 480px) {
+  main {
+    padding: 28px 20px;
+  }
+  .intro {
+    margin-top: 60px;
+  }
+  .status-card {
+    padding: 24px;
+  }
+}

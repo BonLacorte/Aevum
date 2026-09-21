@@ -1,0 +1,15 @@
+packages:
+  - apps/*
+  - packages/*
+
+onlyBuiltDependencies:
+  - '@nestjs/core'
+  - '@prisma/engines'
+  - esbuild
+  - prisma
+  - sharp
+  - unrs-resolver
+
+# Swagger's optional install-time telemetry is unnecessary for the application.
+ignoredBuiltDependencies:
+  - '@scarf/scarf'
