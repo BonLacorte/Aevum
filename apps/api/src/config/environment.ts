@@ -1,4 +1,9 @@
-export interface Environment {
+import {
+  readSecurityEnvironment,
+  type SecurityEnvironment,
+} from './security-environment';
+
+export interface Environment extends SecurityEnvironment {
   databaseUrl: string;
   host: string;
   port: number;
@@ -31,7 +36,10 @@ export function readEnvironment(source: NodeJS.ProcessEnv): Environment {
   if (!Number.isInteger(port) || port < 1 || port > 65535)
     throw new Error('API_PORT must be an integer between 1 and 65535.');
 
-  const webOrigin = source.WEB_ORIGIN ?? 'http://localhost:3000';
+  const webOrigin =
+    source.WEB_ORIGIN ??
+    source.WEB_ORIGINS?.split(',')[0]?.trim() ??
+    'http://localhost:3000';
   let parsedOrigin: URL;
   try {
     parsedOrigin = new URL(webOrigin);
@@ -50,9 +58,13 @@ export function readEnvironment(source: NodeJS.ProcessEnv): Environment {
   const nodeEnv = source.NODE_ENV ?? 'development';
   if (!['development', 'test', 'production'].includes(nodeEnv))
     throw new Error('NODE_ENV must be development, test, or production.');
+  const security = readSecurityEnvironment(source, nodeEnv === 'production');
+  if (!security.webOrigins.includes(webOrigin))
+    throw new Error('WEB_ORIGIN must be in WEB_ORIGINS.');
   return {
+    ...security,
     databaseUrl,
-    host: source.API_HOST ?? '127.0.0.1',
+    host: source.API_HOST ?? 'localhost',
     port,
     webOrigin,
     nodeEnv: nodeEnv as Environment['nodeEnv'],

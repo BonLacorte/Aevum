@@ -1,6 +1,7 @@
 # Phase 1 — Identity & Core Persistence
 
-**Status:** Ready for Codex implementation planning  
+**Status:** Implementation approved, with the 2026-09-21 implementation amendment
+
 **Depends on:** Phase 0 complete and clean
 
 ## Read Before Implementation
@@ -17,9 +18,12 @@
 
 ## Objective
 
+Apply [the approved implementation amendment](../decisions/phase-1-implementation-amendment.md), including archive restoration, lastActivityAt, authoritative Message sequences, and retired idempotency keys.
+
 Implement the authenticated ownership and core persistence foundation required before AI/Memory features.
 
 Phase 1 establishes:
+
 - User;
 - AuthIdentity;
 - Session;
@@ -50,6 +54,7 @@ IdempotencyRecord (or equivalent durable mechanism if required)
 Narrow session/CSRF persistence may be introduced if it is an implementation detail consistent with approved auth architecture.
 
 Do not create:
+
 - Memory;
 - MemoryVersion;
 - SearchDocument;
@@ -63,6 +68,7 @@ Do not create:
 ## User / Identity
 
 Implement:
+
 - UUIDv7 User identity;
 - AuthIdentity with Google stable account ID;
 - verified email;
@@ -76,6 +82,7 @@ Implement:
 ## Sessions
 
 Implement:
+
 - opaque client token;
 - persisted token hash only;
 - multiple Sessions per User;
@@ -89,6 +96,7 @@ Implement:
 ## Google OIDC
 
 NestJS owns:
+
 - login initiation;
 - code + PKCE;
 - state;
@@ -109,6 +117,7 @@ Implement session-bound CSRF protection plus Origin validation for state-changin
 Replace/extend the Phase 0 rejecting boundary with real session verification.
 
 Requirements:
+
 - current User derived from Session;
 - never trust client userId;
 - owner-scope personal operations;
@@ -117,6 +126,7 @@ Requirements:
 ## Profile
 
 Implement current-user read/update sufficient for:
+
 - profile;
 - timezone;
 - locale.
@@ -126,12 +136,14 @@ Use strict validation and optimistic concurrency.
 ## Logout
 
 Implement:
+
 - current Session logout;
 - logout all Sessions.
 
 ## Conversation Persistence
 
 Implement:
+
 - create Conversation;
 - cursor-paginated list;
 - get;
@@ -146,6 +158,7 @@ Do not implement AI title generation.
 ## Message Persistence
 
 Implement:
+
 - cursor-paginated Message list;
 - USER Message creation with idempotency;
 - permanent Message deletion.
@@ -163,6 +176,7 @@ Do not design Message persistence in a way that prevents later evidence associat
 ## API Baseline
 
 Implement:
+
 - `/api/v1`;
 - strict DTO validation;
 - Problem Details errors;
@@ -211,6 +225,7 @@ If an OAuth integration requires a materially different public route contract, C
 ## Non-Goals
 
 Do not implement:
+
 - LLM provider;
 - assistant generation;
 - AI streaming;
@@ -236,6 +251,7 @@ Do not implement:
 ## Required Test Coverage
 
 At minimum cover:
+
 - verified Google identity creation/resolution;
 - email change without duplicate User;
 - unverified email rejection;
@@ -263,6 +279,7 @@ At minimum cover:
 ## Completion Validation
 
 Run and report:
+
 - install/frozen lockfile validation as appropriate;
 - lint;
 - format check;
@@ -278,6 +295,7 @@ Run and report:
 - browser/API smoke tests where practical.
 
 Before declaring Phase 1 complete:
+
 - update `CODEX_PROGRESS.md`;
 - report migrations/endpoints/tests;
 - report actual validation results;

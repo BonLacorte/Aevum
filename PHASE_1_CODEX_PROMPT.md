@@ -16,6 +16,7 @@ Read these files completely before changing code:
 Do not modify files, install dependencies, create migrations, or begin implementation yet.
 
 First produce a Phase 1 implementation plan covering:
+
 - Prisma models and migration strategy;
 - Google OIDC/PKCE integration;
 - opaque Session design and token hashing;

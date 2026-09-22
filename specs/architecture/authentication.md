@@ -15,6 +15,7 @@
 Use Google OpenID Connect authorization-code flow with PKCE.
 
 Validate:
+
 - `state`;
 - `nonce`;
 - PKCE verifier/challenge;
@@ -26,6 +27,7 @@ Failed OAuth attempts must not create `User`, `AuthIdentity`, or `Session` recor
 ## Local Identity
 
 On first successful login:
+
 1. resolve Google's stable provider account ID;
 2. create `User` when no matching identity exists;
 3. create `AuthIdentity`;
@@ -61,6 +63,7 @@ Use an opaque random browser token and store only a cryptographic token hash in 
 A User may have multiple active Sessions.
 
 Sessions must support:
+
 - user ownership;
 - token hash;
 - sliding expiration;
@@ -74,6 +77,7 @@ Exact lifetime values are configurable.
 ## Cookie
 
 Baseline:
+
 - `HttpOnly`;
 - host-only;
 - `Path=/`;
@@ -86,6 +90,7 @@ Do not store long-lived auth credentials in `localStorage`.
 ## CSRF
 
 State-changing cookie-authenticated requests require:
+
 - valid Session;
 - exact allowed Origin;
 - session-bound server-issued CSRF token;
@@ -100,6 +105,7 @@ Every personal operation derives `userId` from the server-validated Session.
 Never authorize with a client-supplied `userId`.
 
 Use:
+
 - `401` — no valid Session;
 - `403` — forbidden operation where disclosure is safe;
 - `404` — missing resource or resource hidden by ownership.

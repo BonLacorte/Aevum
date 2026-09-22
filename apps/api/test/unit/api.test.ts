@@ -88,6 +88,44 @@ test('OpenAPI describes the versioned health route and transport response', asyn
     ['ok'],
   );
   await request(server).get('/api/v1/docs').expect(200);
+  const paths = response.body.paths;
+  for (const path of [
+    '/auth/google',
+    '/auth/google/callback',
+    '/auth/csrf',
+    '/auth/logout',
+    '/auth/logout-all',
+    '/users/me',
+    '/conversations',
+    '/conversations/{conversationId}',
+    '/conversations/{conversationId}/messages',
+    '/messages/{messageId}',
+  ])
+    assert.ok(paths[`/api/v1${path}`]);
+  assert.deepEqual(paths['/api/v1/users/me'].patch.security, [
+    { session: [], csrf: [] },
+  ]);
+  assert.ok(
+    paths['/api/v1/conversations'].post.parameters.some(
+      (p: { name: string; required: boolean }) =>
+        p.name === 'Idempotency-Key' && p.required,
+    ),
+  );
+  assert.ok(
+    paths['/api/v1/conversations/{conversationId}'].delete.parameters.some(
+      (p: { name: string; required: boolean }) =>
+        p.name === 'X-Resource-Version' && p.required,
+    ),
+  );
+  assert.ok(
+    paths['/api/v1/users/me'].patch.responses['422'].content[
+      'application/problem+json'
+    ],
+  );
+  assert.equal(
+    response.body.components.schemas.MessageResponse.properties.sequence.type,
+    'string',
+  );
 });
 
 test('development documentation is not mounted in production', async () => {

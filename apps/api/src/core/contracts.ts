@@ -1,0 +1,165 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  IsBoolean,
+  IsIn,
+  IsString,
+  IsUrl,
+  Matches,
+  MaxLength,
+  ValidateIf,
+} from 'class-validator';
+import type { User, Conversation, Message } from '../generated/prisma/client';
+
+export class ProfilePatch {
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 100 })
+  @ValidateIf((_, v) => v !== undefined && v !== null)
+  @IsString()
+  @MaxLength(100)
+  @Matches(/\S/u)
+  displayName?: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 2048 })
+  @ValidateIf((_, v) => v !== undefined && v !== null)
+  @IsUrl({
+    protocols: ['https'],
+    require_protocol: true,
+    require_valid_protocol: true,
+  })
+  @MaxLength(2048)
+  avatarUrl?: string | null;
+  @ApiPropertyOptional({ type: String, maxLength: 100 })
+  @ValidateIf((_, v) => v !== undefined)
+  @IsString()
+  @MaxLength(100)
+  timezone?: string;
+  @ApiPropertyOptional({ type: String, maxLength: 100 })
+  @ValidateIf((_, v) => v !== undefined)
+  @IsString()
+  @MaxLength(100)
+  locale?: string;
+}
+export class ConversationCreate {
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 200 })
+  @ValidateIf((_, v) => v !== undefined && v !== null)
+  @IsString()
+  @MaxLength(200)
+  @Matches(/\S/u)
+  title?: string | null;
+}
+export class ConversationPatch extends ConversationCreate {
+  @ApiPropertyOptional({ type: Boolean })
+  @ValidateIf((_, v) => v !== undefined)
+  @IsBoolean()
+  archived?: boolean;
+}
+export class MessageCreate {
+  @ApiProperty({ type: String, maxLength: 50000 })
+  @IsString()
+  @MaxLength(50000)
+  @Matches(/\S/u)
+  content!: string;
+}
+export class PageQuery {
+  @ApiPropertyOptional({
+    type: String,
+    description: 'Positive integer, default 20, maximum 100 (configurable).',
+  })
+  @ValidateIf((_, v) => v !== undefined)
+  @IsString()
+  @Matches(/^[1-9]\d*$/)
+  limit?: string;
+  @ApiPropertyOptional({ type: String })
+  @ValidateIf((_, v) => v !== undefined)
+  @IsString()
+  @MaxLength(2048)
+  cursor?: string;
+}
+export class ConversationQuery extends PageQuery {
+  @ApiPropertyOptional({
+    enum: ['active', 'archived', 'all'],
+    default: 'active',
+  })
+  @ValidateIf((_, v) => v !== undefined)
+  @IsIn(['active', 'archived', 'all'])
+  status?: 'active' | 'archived' | 'all';
+}
+export class UserResponse {
+  @ApiProperty({ type: String, format: 'uuid' }) id!: string;
+  @ApiProperty({ type: String }) email!: string;
+  @ApiProperty({ type: String, nullable: true }) displayName!: string | null;
+  @ApiProperty({ type: String, nullable: true }) avatarUrl!: string | null;
+  @ApiProperty({ type: String }) timezone!: string;
+  @ApiProperty({ type: String }) locale!: string;
+  @ApiProperty({ enum: ['ACTIVE', 'DISABLED'] }) status!: string;
+  @ApiProperty({ type: Number }) version!: number;
+  @ApiProperty({ type: String, format: 'date-time' }) createdAt!: string;
+  @ApiProperty({ type: String, format: 'date-time' }) updatedAt!: string;
+}
+export class ConversationResponse {
+  @ApiProperty({ type: String, format: 'uuid' }) id!: string;
+  @ApiProperty({ type: String, nullable: true }) title!: string | null;
+  @ApiProperty({ enum: ['USER', 'GENERATED'], nullable: true }) titleSource!:
+    string | null;
+  @ApiProperty({ type: Number }) version!: number;
+  @ApiProperty({ type: String, format: 'date-time' }) createdAt!: string;
+  @ApiProperty({ type: String, format: 'date-time' }) updatedAt!: string;
+  @ApiProperty({ type: String, format: 'date-time' }) lastActivityAt!: string;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  archivedAt!: string | null;
+}
+export class MessageResponse {
+  @ApiProperty({ type: String, format: 'uuid' }) id!: string;
+  @ApiProperty({ type: String, format: 'uuid' }) conversationId!: string;
+  @ApiProperty({ enum: ['USER', 'ASSISTANT'] }) role!: string;
+  @ApiProperty({ type: String }) content!: string;
+  @ApiProperty({
+    type: String,
+    pattern: '^[1-9][0-9]*$',
+    description:
+      'Authoritative conversation order; decimal string to preserve bigint precision.',
+  })
+  sequence!: string;
+  @ApiProperty({ type: String, format: 'date-time' }) createdAt!: string;
+}
+export class PageInfo {
+  @ApiProperty({ type: String, nullable: true }) nextCursor!: string | null;
+}
+export class ConversationList {
+  @ApiProperty({ type: [ConversationResponse] }) data!: ConversationResponse[];
+  @ApiProperty({ type: PageInfo }) page!: PageInfo;
+}
+export class MessageList {
+  @ApiProperty({ type: [MessageResponse] }) data!: MessageResponse[];
+  @ApiProperty({ type: PageInfo }) page!: PageInfo;
+}
+export const userResponse = (u: User): UserResponse => ({
+  id: u.id,
+  email: u.email,
+  displayName: u.displayName,
+  avatarUrl: u.avatarUrl,
+  timezone: u.timezone,
+  locale: u.locale,
+  status: u.status,
+  version: u.version,
+  createdAt: u.createdAt.toISOString(),
+  updatedAt: u.updatedAt.toISOString(),
+});
+export const conversationResponse = (
+  c: Conversation,
+): ConversationResponse => ({
+  id: c.id,
+  title: c.title,
+  titleSource: c.titleSource,
+  version: c.version,
+  createdAt: c.createdAt.toISOString(),
+  updatedAt: c.updatedAt.toISOString(),
+  lastActivityAt: c.lastActivityAt.toISOString(),
+  archivedAt: c.archivedAt?.toISOString() ?? null,
+});
+export const messageResponse = (m: Message): MessageResponse => ({
+  id: m.id,
+  conversationId: m.conversationId,
+  role: m.role,
+  content: m.content,
+  sequence: m.sequence.toString(),
+  createdAt: m.createdAt.toISOString(),
+});

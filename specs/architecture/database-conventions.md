@@ -5,10 +5,12 @@
 ## Naming
 
 Prisma/TypeScript:
+
 - singular PascalCase models;
 - camelCase fields.
 
 PostgreSQL:
+
 - plural snake_case tables;
 - snake_case columns.
 
@@ -25,6 +27,7 @@ Do not rely on UUID ordering alone for semantic chronology.
 Persist instants in UTC.
 
 Mutable canonical records generally include:
+
 - `createdAt`;
 - `updatedAt`.
 
@@ -83,6 +86,7 @@ The exact transport mechanism must be consistent, documented in OpenAPI, and tes
 Durable POST operations that could duplicate on retry support `Idempotency-Key`.
 
 Scope:
+
 - authenticated user;
 - endpoint/operation;
 - key.

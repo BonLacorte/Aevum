@@ -1,0 +1,60 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { PrismaService } from './prisma.service';
+import { Prisma } from '../generated/prisma/client';
+import type { AuthContext } from '../auth/auth-context';
+import { unauthorized } from '../http/problem';
+
+@Injectable()
+export class UnitOfWork {
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+
+  async retry<T>(
+    work: (tx: Prisma.TransactionClient) => Promise<T>,
+  ): Promise<T> {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await this.prisma.$transaction(work, {
+          isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+          maxWait: 10000,
+          timeout: 10000,
+        });
+      } catch (error) {
+        if (
+          attempt < 2 &&
+          error instanceof Prisma.PrismaClientKnownRequestError &&
+          ['P2034', 'P2002'].includes(error.code)
+        )
+          continue;
+        throw error;
+      }
+    }
+  }
+
+  async lockUser(tx: Prisma.TransactionClient, userId: string): Promise<void> {
+    await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId}::uuid FOR UPDATE`;
+  }
+
+  async run<T>(
+    auth: AuthContext,
+    work: (tx: Prisma.TransactionClient) => Promise<T>,
+  ): Promise<T> {
+    return this.retry(async (tx) => {
+      // One user's writes serialize across API processes, including session revocation.
+      await this.lockUser(tx, auth.userId);
+      const now = new Date();
+      const session = await tx.session.findFirst({
+        where: {
+          id: auth.sessionId,
+          userId: auth.userId,
+          tokenHash: auth.tokenHash,
+          revokedAt: null,
+          expiresAt: { gt: now },
+          absoluteExpiresAt: { gt: now },
+          user: { status: 'ACTIVE' },
+        },
+      });
+      if (!session) throw unauthorized();
+      return work(tx);
+    });
+  }
+}

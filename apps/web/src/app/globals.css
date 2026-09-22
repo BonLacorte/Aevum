@@ -126,6 +126,62 @@ footer {
   color: var(--muted);
   font-size: 12px;
 }
+.account form {
+  margin: 24px 0;
+}
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  margin: 18px 0 10px;
+}
+input {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  margin-top: 8px;
+  border: 1px solid #b8c5bc;
+  border-radius: 8px;
+  font: inherit;
+  color: var(--ink);
+  background: #fff;
+}
+input:focus-visible,
+summary:focus-visible {
+  outline: 3px solid #65886b;
+  outline-offset: 3px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+}
+button.secondary {
+  background: #edf1eb;
+  color: var(--ink);
+}
+button.secondary:hover:not(:disabled) {
+  background: #dbe5da;
+}
+.connection-details {
+  margin-top: 24px;
+}
+.connection-details summary {
+  cursor: pointer;
+  padding: 12px 0;
+  color: var(--muted);
+}
+.account-email {
+  overflow-wrap: anywhere;
+}
 @media (max-width: 480px) {
   main {
     padding: 28px 20px;

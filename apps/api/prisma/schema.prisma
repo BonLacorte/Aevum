@@ -3,9 +3,141 @@ generator client {
   output       = "../src/generated/prisma"
   moduleFormat = "cjs"
 }
-
 datasource db {
   provider = "postgresql"
 }
 
-// Domain models require their phase-specific specifications before migration.
+enum AccountStatus {
+  ACTIVE
+  DISABLED
+  @@map("account_status")
+}
+enum IdentityProvider {
+  GOOGLE
+  @@map("identity_provider")
+}
+enum TitleSource {
+  GENERATED
+  USER
+  @@map("title_source")
+}
+enum MessageRole {
+  USER
+  ASSISTANT
+  @@map("message_role")
+}
+enum ReceiptState {
+  COMPLETED
+  RETIRED
+  @@map("receipt_state")
+}
+
+model User {
+  id           String        @id @default(uuid(7)) @db.Uuid
+  email        String        @db.VarChar(320)
+  displayName  String?       @map("display_name") @db.VarChar(100)
+  avatarUrl    String?       @map("avatar_url") @db.VarChar(2048)
+  timezone     String        @default("UTC") @db.VarChar(100)
+  locale       String        @default("en-US") @db.VarChar(100)
+  status       AccountStatus @default(ACTIVE)
+  version      Int           @default(1)
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  identity     AuthIdentity?
+  sessions     Session[]
+  conversations Conversation[]
+  messages     Message[]
+  receipts     IdempotencyRecord[]
+  @@map("users")
+}
+
+model AuthIdentity {
+  id                String           @id @default(uuid(7)) @db.Uuid
+  userId            String           @unique @map("user_id") @db.Uuid
+  provider          IdentityProvider @default(GOOGLE)
+  providerAccountId String           @map("provider_account_id") @db.VarChar(255)
+  email             String           @db.VarChar(320)
+  createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user              User             @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  @@unique([provider, providerAccountId])
+  @@map("auth_identities")
+}
+
+model Session {
+  id                String    @id @default(uuid(7)) @db.Uuid
+  userId            String    @map("user_id") @db.Uuid
+  tokenHash         String    @unique @map("token_hash") @db.Char(64)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  lastSeenAt        DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  expiresAt         DateTime  @map("expires_at") @db.Timestamptz(3)
+  absoluteExpiresAt DateTime  @map("absolute_expires_at") @db.Timestamptz(3)
+  revokedAt         DateTime? @map("revoked_at") @db.Timestamptz(3)
+  user              User      @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model Conversation {
+  id                  String       @id @default(uuid(7)) @db.Uuid
+  userId              String       @map("user_id") @db.Uuid
+  title               String?      @db.VarChar(200)
+  titleSource         TitleSource? @map("title_source")
+  version             Int          @default(1)
+  createdAt           DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  lastActivityAt      DateTime     @default(now()) @map("last_activity_at") @db.Timestamptz(3)
+  archivedAt          DateTime?    @map("archived_at") @db.Timestamptz(3)
+  nextMessageSequence BigInt       @default(1) @map("next_message_sequence")
+  user                User         @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  messages            Message[]
+  receipts            IdempotencyRecord[]
+  @@unique([id, userId])
+  @@index([userId, lastActivityAt(sort: Desc), id(sort: Desc)])
+  @@index([userId, archivedAt, lastActivityAt(sort: Desc), id(sort: Desc)])
+  @@map("conversations")
+}
+
+model Message {
+  id                String      @id @default(uuid(7)) @db.Uuid
+  userId            String      @map("user_id") @db.Uuid
+  conversationId    String      @map("conversation_id") @db.Uuid
+  role              MessageRole
+  content           String      @db.Text
+  sequence          BigInt
+  createdAt         DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  provider          String?     @db.VarChar(100)
+  model             String?     @db.VarChar(200)
+  providerRequestId String?     @map("provider_request_id") @db.VarChar(255)
+  user              User        @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  conversation      Conversation @relation(fields: [conversationId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)
+  receipts          IdempotencyRecord[]
+  @@unique([conversationId, sequence])
+  @@unique([id, userId])
+  @@index([userId, conversationId, sequence])
+  @@map("messages")
+}
+
+model IdempotencyRecord {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  userId         String       @map("user_id") @db.Uuid
+  operation      String       @db.VarChar(120)
+  keyHash        String       @map("key_hash") @db.Char(64)
+  fingerprint    String?      @db.Char(64)
+  state          ReceiptState @default(COMPLETED)
+  response       Json?
+  conversationId String?      @map("conversation_id") @db.Uuid
+  messageId      String?      @map("message_id") @db.Uuid
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt      DateTime     @map("expires_at") @db.Timestamptz(3)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  conversation   Conversation? @relation(fields: [conversationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  message        Message?     @relation(fields: [messageId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  @@unique([userId, operation, keyHash])
+  @@index([expiresAt])
+  @@index([userId, conversationId])
+  @@index([userId, messageId])
+  @@map("idempotency_records")
+}

@@ -33,6 +33,7 @@ Stable Google identity resolves through `AuthIdentity.providerAccountId`.
 Verified Google profile data may seed email, display name, and avatar.
 
 After creation:
+
 - user-edited display name/avatar belong to Aevum;
 - do not overwrite them automatically on every login;
 - verified email may refresh without creating a second User.

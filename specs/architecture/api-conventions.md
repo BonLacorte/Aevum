@@ -5,6 +5,7 @@
 ## Namespace
 
 V1:
+
 ```text
 /api/v1
 ```
@@ -117,6 +118,7 @@ Do not expose a generic public `/jobs` API.
 ## CORS / CSRF
 
 Authenticated browser CORS:
+
 - exact-origin allowlist;
 - credentials when required;
 - never wildcard `*`.

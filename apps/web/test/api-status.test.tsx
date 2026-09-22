@@ -25,7 +25,7 @@ describe('API connectivity', () => {
     render(<ApiStatus />);
     expect(await screen.findByText('API is reachable')).toBeVisible();
     expect(fetch).toHaveBeenCalledWith(
-      'http://127.0.0.1:3001/api/v1/health',
+      'http://localhost:3001/api/v1/health',
       expect.objectContaining({
         cache: 'no-store',
         signal: expect.any(AbortSignal),

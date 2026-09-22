@@ -2,7 +2,7 @@
 
 A personal AI Life Operating System developed through Specification-Driven Development.
 
-**Current scope: Phase 0 — Repository Foundation.** The page checks connectivity to a NestJS backend. Product features and Google OAuth are not implemented.
+**Current scope: Phase 1 — Identity & Core Persistence.** Google login, secure sessions, account/profile UI, and owner-scoped Conversation/Message REST persistence. See [Phase 1 operation and contracts](docs/phase-1.md). Conversation UI and AI features are not part of this phase.
 
 ## Authority
 
@@ -10,16 +10,16 @@ Read [AEVUM_SDD.md](AEVUM_SDD.md), [AGENTS.md](AGENTS.md), and [CODEX_BOOTSTRAP_
 
 ## Workspace
 
-| Location          | Responsibility                                          |
-| ----------------- | ------------------------------------------------------- |
-| `apps/web`        | Next.js rendering, interaction, and API consumption     |
-| `apps/api`        | NestJS API, rejecting auth boundary, Prisma integration |
-| `packages/shared` | Explicit public transport contracts                     |
-| `specs`           | Implementation specifications subordinate to the SDD    |
-| `docker`          | Local PostgreSQL/pgvector Compose configuration         |
-| `scripts`         | Workspace setup helpers                                 |
+| Location          | Responsibility                                                |
+| ----------------- | ------------------------------------------------------------- |
+| `apps/web`        | Next.js rendering, interaction, and API consumption           |
+| `apps/api`        | NestJS API, Google OIDC/session ownership, Prisma integration |
+| `packages/shared` | Explicit public transport contracts                           |
+| `specs`           | Implementation specifications subordinate to the SDD          |
+| `docker`          | Local PostgreSQL/pgvector Compose configuration               |
+| `scripts`         | Workspace setup helpers                                       |
 
-Next.js contains no business API. No personal domain data is stored in Phase 0.
+Next.js contains no business API. NestJS owns authentication, authorization and personal persistence.
 
 Next.js automatic agent-instruction generation is disabled so development startup preserves the repository's explicitly maintained SDD instructions.
 
@@ -47,7 +47,9 @@ pnpm prisma:migrate:deploy
 pnpm dev
 ```
 
-Open [Aevum](http://localhost:3000). The page should report **API is reachable**. The [health endpoint](http://127.0.0.1:3001/api/v1/health), [Swagger UI](http://127.0.0.1:3001/api/v1/docs), and [OpenAPI JSON](http://127.0.0.1:3001/api/v1/openapi.json) are served by NestJS.
+Open [Aevum](http://localhost:3000). The page offers Google sign-in and account/profile settings. Connection status can be expanded separately. The [health endpoint](http://localhost:3001/api/v1/health), [Swagger UI](http://localhost:3001/api/v1/docs), and [OpenAPI JSON](http://localhost:3001/api/v1/openapi.json) are served by NestJS.
+
+For sign-in, configure `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `apps/api/.env` and register the exact callback described in [Google login setup](docs/phase-1.md#local-google-login).
 
 `pnpm dev` builds shared contracts and generates Prisma Client before launching both apps. Alternatively, use `pnpm dev:api` and `pnpm dev:web` in separate terminals. Ctrl+C stops the app processes. `pnpm db:down` stops the database while retaining its volume.
 
@@ -62,7 +64,7 @@ In a second terminal, run `pnpm --filter @aevum/web start`.
 
 ## Environment
 
-`pnpm env:setup` copies example files only when the destination does not exist. It preserves existing configuration.
+`pnpm env:setup` copies missing example files, generates a local AUTH_SECRET when absent, and migrates the exact Phase 0 browser hostname defaults to localhost. It preserves existing provider credentials and custom configuration.
 
 | File                  | Values                                                           |
 | --------------------- | ---------------------------------------------------------------- |
@@ -80,7 +82,7 @@ The local database port binds to 127.0.0.1. This local scaffold is not a product
 
 ## Database
 
-Prisma lives exclusively in the API package. The initial migration enables pgvector and creates no domain tables or vector indexes. Prisma also maintains its own migration history.
+Prisma lives exclusively in the API package. The initial migration enables pgvector and creates no domain tables or vector indexes. The Phase 1 migration adds User, AuthIdentity, Session, Conversation, Message and IdempotencyRecord. Prisma also maintains its own migration history.
 
 ```text
 pnpm prisma:migrate:deploy
@@ -88,9 +90,9 @@ pnpm prisma:migrate:status
 pnpm test:integration
 ```
 
-The integration check uses the configured database and performs read-only connectivity, extension and vector queries. It does not create or delete personal records.
+Integration tests require a dedicated TEST_DATABASE_URL ending in _test. Run `pnpm db:test:setup` first. Tests exercise authentication, ownership, concurrency, idempotency and deletion with their own fixtures. See [test setup](docs/phase-1.md#migrations-and-tests).
 
-Health reports **API liveness**, not database readiness. Test database readiness independently with `pnpm test:integration`. The API guard rejects protected requests until Phase 1 implements approved session verification; no development login bypass exists.
+Health reports **API liveness**, not database readiness. Test database readiness independently with `pnpm test:integration`. The API verifies opaque cookie sessions and enforces CSRF plus Origin on mutations; no development login bypass exists.
 
 ## Commands
 
@@ -129,7 +131,7 @@ pnpm db:config
 With the API running, PowerShell can verify liveness:
 
 ```powershell
-Invoke-RestMethod http://127.0.0.1:3001/api/v1/health
+Invoke-RestMethod http://localhost:3001/api/v1/health
 ```
 
 Validation outcomes and any limitations are recorded in `CODEX_PROGRESS.md`.

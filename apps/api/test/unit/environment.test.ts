@@ -7,7 +7,7 @@ const valid = { DATABASE_URL: 'postgresql://test:test@localhost:5432/aevum' };
 test('configuration provides explicit local defaults', () => {
   const configuration = readEnvironment(valid);
   assert.equal(configuration.port, 3001);
-  assert.equal(configuration.host, '127.0.0.1');
+  assert.equal(configuration.host, 'localhost');
   assert.equal(configuration.webOrigin, 'http://localhost:3000');
 });
 
