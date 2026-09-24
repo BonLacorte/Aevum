@@ -32,6 +32,14 @@ enum ReceiptState {
   @@map("receipt_state")
 }
 
+enum GenerationStatus {
+  GENERATING
+  COMPLETED
+  FAILED
+  CANCELLED
+  @@map("generation_status")
+}
+
 model User {
   id           String        @id @default(uuid(7)) @db.Uuid
   email        String        @db.VarChar(320)
@@ -48,6 +56,7 @@ model User {
   conversations Conversation[]
   messages     Message[]
   receipts     IdempotencyRecord[]
+  attempts     GenerationAttempt[]
   @@map("users")
 }
 
@@ -94,6 +103,7 @@ model Conversation {
   user                User         @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   messages            Message[]
   receipts            IdempotencyRecord[]
+  attempts            GenerationAttempt[]
   @@unique([id, userId])
   @@index([userId, lastActivityAt(sort: Desc), id(sort: Desc)])
   @@index([userId, archivedAt, lastActivityAt(sort: Desc), id(sort: Desc)])
@@ -114,10 +124,47 @@ model Message {
   user              User        @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   conversation      Conversation @relation(fields: [conversationId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)
   receipts          IdempotencyRecord[]
+  sourceAttempts    GenerationAttempt[] @relation("GenerationSource")
+  assistantAttempt  GenerationAttempt? @relation("GenerationAssistant")
   @@unique([conversationId, sequence])
   @@unique([id, userId])
+  @@unique([id, userId, conversationId])
   @@index([userId, conversationId, sequence])
   @@map("messages")
+}
+
+model GenerationAttempt {
+  id                 String @id @default(uuid(7)) @db.Uuid
+  userId             String @map("user_id") @db.Uuid
+  conversationId     String @map("conversation_id") @db.Uuid
+  userMessageId      String? @map("user_message_id") @db.Uuid
+  assistantMessageId String? @unique @map("assistant_message_id") @db.Uuid
+  status             GenerationStatus @default(GENERATING)
+  provider           String @db.VarChar(100)
+  model              String @db.VarChar(200)
+  promptVersion      String @map("prompt_version") @db.VarChar(100)
+  providerResponseId String? @map("provider_response_id") @db.VarChar(255)
+  inputTokens        Int? @map("input_tokens")
+  outputTokens       Int? @map("output_tokens")
+  totalTokens        Int? @map("total_tokens")
+  reasoningTokens    Int? @map("reasoning_tokens")
+  cachedInputTokens  Int? @map("cached_input_tokens")
+  failureCode        String? @map("failure_code") @db.VarChar(100)
+  startedAt          DateTime @default(now()) @map("started_at") @db.Timestamptz(3)
+  deadlineAt         DateTime @map("deadline_at") @db.Timestamptz(3)
+  completedAt        DateTime? @map("completed_at") @db.Timestamptz(3)
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user               User @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  conversation       Conversation @relation(fields: [conversationId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)
+  source             Message? @relation("GenerationSource", fields: [userMessageId, userId, conversationId], references: [id, userId, conversationId], onDelete: Restrict, onUpdate: Restrict)
+  assistant          Message? @relation("GenerationAssistant", fields: [assistantMessageId, userId, conversationId], references: [id, userId, conversationId], onDelete: Restrict, onUpdate: Restrict)
+  @@unique([assistantMessageId, userId, conversationId])
+  @@index([userId, startedAt])
+  @@index([userId, status, deadlineAt])
+  @@index([conversationId, startedAt(sort: Desc), id(sort: Desc)])
+  @@index([userMessageId])
+  @@map("generation_attempts")
 }
 
 model IdempotencyRecord {

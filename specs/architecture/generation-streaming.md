@@ -1,6 +1,6 @@
 # AI Generation & Streaming Architecture
 
-**Status:** Approved for Phase 2
+**Status:** Approved for Phase 2. The [implementation amendment](../decisions/phase-2-implementation-amendment.md) controls idempotency, deadlines, state reconciliation and ambiguous persistence outcomes.
 
 ## Generation Sequence
 
@@ -66,6 +66,7 @@ Terminal failure/cancellation examples:
 {"type":"failed","code":"AI_GENERATION_FAILED","retryable":true}
 {"type":"cancelled","generationAttemptId":"..."}
 {"type":"generated_but_not_saved","code":"ASSISTANT_PERSIST_FAILED"}
+{"type":"save_status_unconfirmed","code":"ASSISTANT_SAVE_STATUS_UNCONFIRMED"}
 ```
 
 Provider-specific event types must not leak to the client.
@@ -73,21 +74,26 @@ Provider-specific event types must not leak to the client.
 ## Completion Boundary
 
 Do not emit terminal `completed` until:
+
 1. provider generation completed;
 2. final Assistant Message persisted;
 3. Attempt completion state persisted.
 
 ## Provider Complete, Persistence Failure
 
-If streamed text was shown but final persistence fails after bounded DB retries:
+If streamed text was shown and unsuccessful persistence is confirmed after bounded DB retries:
+
 - do not emit `completed`;
 - mark Attempt failed where safely possible;
 - emit `generated_but_not_saved`;
 - tell the UI that the visible answer was not stored.
 
+If commit/state cannot be confirmed, emit `save_status_unconfirmed` instead and reconcile through the owner-scoped `GET /api/v1/conversations/:conversationId/generation-state`. Do not label an ambiguous outcome as definitely unsaved.
+
 ## Cancellation / Disconnect
 
 On browser cancel/disconnect:
+
 - abort provider work where possible;
 - do not persist partial Assistant content;
 - mark Attempt `CANCELLED` where possible;
@@ -119,6 +125,7 @@ Do not use an in-memory-only lock as the sole correctness boundary.
 ## New Sends During Generation
 
 While a Conversation has an active generation:
+
 - block another send/generation in that Conversation;
 - show a clear UI state;
 - do not queue it in Phase 2.
@@ -134,6 +141,7 @@ If over budget, keep newer context and omit older context. Do not automatically 
 ## Data Minimization
 
 Generation input contains only:
+
 - repository-owned conversation instructions;
 - approved minimal profile context when present/relevant;
 - bounded current Conversation Messages/current User Message.

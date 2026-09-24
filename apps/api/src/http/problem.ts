@@ -49,6 +49,11 @@ export class ProblemFilter implements ExceptionFilter {
     const request = host
       .switchToHttp()
       .getRequest<Request & { requestId: string }>();
+    if (response.headersSent) {
+      // Stream handlers own terminal events; never append Problem JSON to NDJSON.
+      response.destroy();
+      return;
+    }
     let status = 500;
     let code = 'INTERNAL_ERROR';
     let detail = 'The request could not be completed.';

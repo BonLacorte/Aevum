@@ -3,3 +3,11 @@ export interface HealthResponse {
   status: 'ok';
   service: 'aevum-api';
 }
+export type {
+  ConversationSummary,
+  ChatMessage,
+  Page,
+  AttemptState,
+  ChatGenerationState,
+  ChatGenerationEvent,
+} from './chat';

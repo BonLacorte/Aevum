@@ -27,6 +27,7 @@ Do not add Memory indicators, Memory extraction, Sources/evidence UI, RAG citati
 Archived Conversations remain readable and do not accept new User Messages until restored.
 
 While a Conversation has an active GenerationAttempt:
+
 - block new sends in that Conversation;
 - allow explicit cancellation of the active stream;
 - do not queue another generation.
@@ -39,6 +40,7 @@ While a Conversation has an active GenerationAttempt:
 4. On completion, reconcile UI with durable Assistant Message.
 5. On failure/cancellation, do not represent transient output as durable; retain User Message and expose Retry when permitted.
 6. On `generated_but_not_saved`, explicitly tell the user the visible answer was not stored.
+7. On `save_status_unconfirmed`, show uncertainty and reconcile with generation-state/history; never describe an indeterminate commit as definitely unsaved. Follow the [approved amendment](../decisions/phase-2-implementation-amendment.md).
 
 ## Markdown
 

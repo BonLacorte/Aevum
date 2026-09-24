@@ -10,17 +10,22 @@ export class UnitOfWork {
 
   async retry<T>(
     work: (tx: Prisma.TransactionClient) => Promise<T>,
+    options: { timeoutMs?: number; maxAttempts?: number } = {},
   ): Promise<T> {
     for (let attempt = 0; ; attempt++) {
       try {
         return await this.prisma.$transaction(work, {
           isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
-          maxWait: 10000,
-          timeout: 10000,
+          maxWait: options.timeoutMs
+            ? Math.max(1, Math.floor(options.timeoutMs / 4))
+            : 10000,
+          timeout: options.timeoutMs
+            ? Math.max(1, Math.floor((options.timeoutMs * 3) / 4))
+            : 10000,
         });
       } catch (error) {
         if (
-          attempt < 2 &&
+          attempt < (options.maxAttempts ?? 3) - 1 &&
           error instanceof Prisma.PrismaClientKnownRequestError &&
           ['P2034', 'P2002'].includes(error.code)
         )
@@ -37,6 +42,7 @@ export class UnitOfWork {
   async run<T>(
     auth: AuthContext,
     work: (tx: Prisma.TransactionClient) => Promise<T>,
+    options: { timeoutMs?: number; maxAttempts?: number } = {},
   ): Promise<T> {
     return this.retry(async (tx) => {
       // One user's writes serialize across API processes, including session revocation.
@@ -55,6 +61,6 @@ export class UnitOfWork {
       });
       if (!session) throw unauthorized();
       return work(tx);
-    });
+    }, options);
   }
 }

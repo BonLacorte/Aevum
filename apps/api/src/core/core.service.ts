@@ -19,6 +19,10 @@ import {
 } from './contracts';
 import { CursorService } from './cursor.service';
 import { IdempotencyService } from './idempotency.service';
+import {
+  assertNoActiveGeneration,
+  cancelConversationAttempts,
+} from '../generation/generation-state';
 
 @Injectable()
 export class CoreService {
@@ -172,6 +176,8 @@ export class CoreService {
           'VALIDATION_FAILED',
           'At least one editable field is required.',
         );
+      if (body.archived === true)
+        await cancelConversationAttempts(tx, auth.userId, id);
       return conversationResponse(
         await tx.conversation.update({
           where: { id },
@@ -197,6 +203,9 @@ export class CoreService {
       const c = await this.ownedConversation(tx, auth.userId, id);
       assertVersion(c.version, version);
       await this.receipts.retire(tx, auth.userId, { conversationId: id });
+      await tx.generationAttempt.deleteMany({
+        where: { userId: auth.userId, conversationId: id },
+      });
       await tx.message.deleteMany({
         where: { userId: auth.userId, conversationId: id },
       });
@@ -257,6 +266,7 @@ export class CoreService {
               'CONVERSATION_ARCHIVED',
               'Restore this conversation before adding messages.',
             );
+          await assertNoActiveGeneration(tx, auth.userId, id);
           const createdAt = new Date(
             Math.max(Date.now(), c.lastActivityAt.getTime()),
           );
@@ -294,7 +304,16 @@ export class CoreService {
         where: { id, userId: auth.userId },
       });
       if (!m) throw notFound();
+      await cancelConversationAttempts(tx, auth.userId, m.conversationId);
       await this.receipts.retire(tx, auth.userId, { messageId: id });
+      await tx.generationAttempt.updateMany({
+        where: { userId: auth.userId, userMessageId: id },
+        data: { userMessageId: null },
+      });
+      await tx.generationAttempt.updateMany({
+        where: { userId: auth.userId, assistantMessageId: id },
+        data: { assistantMessageId: null },
+      });
       await tx.message.delete({ where: { id } });
     });
   }

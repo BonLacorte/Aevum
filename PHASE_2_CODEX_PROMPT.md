@@ -19,6 +19,7 @@ Read these files completely before changing code:
 Do not modify files, install dependencies, create migrations, or begin implementation yet.
 
 First produce a Phase 2 implementation plan covering:
+
 - exact package/dependency changes and why each is required;
 - `AIProvider` interface and OpenAI adapter boundary;
 - Responses API request construction (`store:false`, model/reasoning/max output, no tools/provider conversation state);

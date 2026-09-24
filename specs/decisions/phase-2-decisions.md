@@ -55,9 +55,11 @@ This addendum does not replace `AEVUM_SDD.md`. If a statement here is more speci
 - **DEC-220** — If the provider completes and streamed text was shown but the final Assistant Message cannot be persisted after bounded retries, the stream terminates with an explicit `generated_but_not_saved` outcome and must not claim completion.
 - **DEC-221** — Explicit browser cancellation aborts the HTTP stream/request. NestJS aborts the OpenAI request where possible and marks the Attempt `CANCELLED`. No separate cancel endpoint is required in Phase 2.
 - **DEC-222** — Persist normalized usage metadata when available: input, output, total, optional reasoning, and optional cached-input token counts, plus provider/model/provider-response ID. Do not persist arbitrary raw provider payloads.
-- **DEC-223** — The default maximum Assistant output is 4,096 tokens. It is a server-configurable ceiling, not a response target or immutable product constant.
+- **DEC-223** — The default maximum Assistant output is 32,768 tokens. It is a server-configurable ceiling, not a response target or immutable product constant.
 - **DEC-224** — Basic per-user AI limits use persisted GenerationAttempt records rather than an in-memory-only rate limiter. Exact thresholds remain configurable.
 - **DEC-225** — Repository-owned `conversation-v1` instructions must not claim access to unprovided personal history, must preserve application/user authority separation, and must frame Aevum as an assistant rather than an authority over the user's life.
 - **DEC-226** — Profile context is application-controlled and contains only approved minimal fields when present and relevant.
 - **DEC-227** — Automated Phase 2 tests use a deterministic fake provider implementing the same AIProvider contract. CI/tests must not require a real OpenAI key or consume API credits.
 - **DEC-228** — Missing/unconfigured OpenAI credentials do not prevent Aevum from starting. Non-AI features remain available; AI generation returns a sanitized `503 AI_PROVIDER_UNAVAILABLE`.
+
+See [the approved Phase 2 implementation amendment](../decisions/phase-2-implementation-amendment.md) for refined defaults, lifecycle, deletion and persistence outcomes.

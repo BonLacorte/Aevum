@@ -54,7 +54,7 @@ export function configureApp(
     const configuration = new DocumentBuilder()
       .setTitle('Aevum API')
       .setDescription(
-        'Phase 1 identity and core persistence. Mutations require an allowed Origin and session-bound CSRF header. Health reports API liveness only.',
+        'Aevum identity, core persistence and Phase 2 NDJSON generation. Mutations require an allowed Origin and session-bound CSRF header. Health reports API liveness only.',
       )
       .setVersion('1.0.0')
       .addCookieAuth(
@@ -96,7 +96,16 @@ export function configureApp(
         if (!publicRoute)
           operation.security =
             method === 'get' ? [{ session: [] }] : [{ session: [], csrf: [] }];
-        for (const status of ['400', '401', '403', '404', '409', '422', '503'])
+        for (const status of [
+          '400',
+          '401',
+          '403',
+          '404',
+          '409',
+          '422',
+          '429',
+          '503',
+        ])
           operation.responses[status] ??= {
             description: 'Aevum Problem Details',
             content: {

@@ -1,6 +1,7 @@
 # Phase 2 — AI Conversation Layer
 
-**Status:** Ready for Codex implementation planning  
+**Status:** Implementation approved under the linked amendment; actual validation/completion state is in CODEX_PROGRESS.md.
+
 **Depends on:** Phase 1 complete, committed, and working tree clean
 
 ## Read Before Implementation
@@ -25,18 +26,20 @@ Implement reliable basic AI conversation using Aevum-owned Conversation state an
 ## Required Outcomes
 
 ### Provider layer
+
 - Aevum `AIProvider` abstraction.
 - OpenAI adapter using official `openai` SDK.
 - Responses API with `store:false`.
 - default `gpt-5.6-terra`.
 - default reasoning `medium`.
-- default max output 4096 tokens.
+- default max output 32768 tokens.
 - no tools/function calling.
 - no provider-managed conversation state.
 - sanitized error normalization.
 - configurable timeouts/retry-before-output.
 
 ### Prompt/context layer
+
 - repository-owned `conversation-v1`;
 - persist prompt version with successful generation metadata;
 - bounded current-thread context from PostgreSQL Messages;
@@ -46,9 +49,11 @@ Implement reliable basic AI conversation using Aevum-owned Conversation state an
 - no Memory/RAG/Journal/Goal/Project input.
 
 ### GenerationAttempt
+
 Add durable GenerationAttempt model/migration with approved lifecycle, ownership, usage metadata, retry history, one-active-generation integrity, rate-limit accounting, and privacy-compatible deletion.
 
 ### Generation API
+
 Add authenticated/owner-scoped generation endpoint conceptually:
 
 ```text
@@ -60,17 +65,21 @@ Request references an existing owned User Message and returns Aevum-owned NDJSON
 Keep Message persistence separate from provider generation.
 
 ### Stream semantics
+
 Support:
+
 - started;
 - text_delta;
 - completed;
 - failed;
 - cancelled;
 - generated_but_not_saved.
+- save_status_unconfirmed when durable save state is indeterminate.
 
 Do not emit `completed` before durable Assistant + Attempt completion.
 
 ### Retry/cancel/concurrency
+
 - retry existing User Message without duplication;
 - reject ordinary generation after completed response;
 - no Regenerate;
@@ -79,20 +88,23 @@ Do not emit `completed` before durable Assistant + Attempt completion.
 - block additional send; no queue.
 
 ### Rate/cost protection
+
 Use persisted Attempts for configurable owner-scoped AI rate/concurrency protection.
 
 No billing/subscription system.
 
 ### Chat UI
+
 Implement Conversation list/create/view, history, composer, streaming, cancel, retry, rename, archive/restore, delete, sanitized Markdown, responsive layout, and provider-unavailable state.
 
 ## Configuration
 
 Document/configure at least:
+
 - OpenAI API key;
 - chat model;
 - reasoning effort;
-- max output tokens (default 4096);
+- max output tokens (default 32768);
 - input/context token budget;
 - first-token timeout;
 - overall timeout;
@@ -110,6 +122,7 @@ Do not implement Memory, MemoryVersion, memory extraction, SearchDocument, embed
 Use deterministic fake AIProvider for normal tests.
 
 At minimum cover:
+
 - provider abstraction and OpenAI mapping isolation;
 - missing API key 503 while non-AI routes continue;
 - `store:false` request construction;
@@ -134,6 +147,7 @@ At minimum cover:
 ## Manual OpenAI Smoke Test
 
 After automated validation and explicit development key configuration:
+
 - use non-sensitive test content;
 - verify streaming;
 - verify Assistant persistence and usage metadata;
@@ -149,7 +163,10 @@ CI must not depend on this smoke test.
 Run/report frozen install, lint, format check, typecheck, automated/integration tests, build, Prisma validate/generate, migration create/review/deploy/status/drift, DB health, OpenAPI/contract tests, fake-provider streaming tests, browser responsive Chat smoke tests, manual OpenAI smoke test when configured, and `git diff --check`.
 
 Before declaring Phase 2 complete:
+
 - update `CODEX_PROGRESS.md`;
 - report migrations/dependencies/endpoints/config and actual validation results;
 - identify deviations/blockers;
 - stop before Memory/RAG work.
+
+See [the approved Phase 2 implementation amendment](../decisions/phase-2-implementation-amendment.md) for refined defaults, lifecycle, deletion and persistence outcomes.

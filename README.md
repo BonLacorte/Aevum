@@ -2,7 +2,7 @@
 
 A personal AI Life Operating System developed through Specification-Driven Development.
 
-**Current scope: Phase 1 — Identity & Core Persistence.** Google login, secure sessions, account/profile UI, and owner-scoped Conversation/Message REST persistence. See [Phase 1 operation and contracts](docs/phase-1.md). Conversation UI and AI features are not part of this phase.
+**Current scope: Phase 2 — AI Conversation.** Google login, account/profile, owner-scoped conversation history and streamed OpenAI responses. See [Phase 2 operation and contracts](docs/phase-2.md) and [identity/session setup](docs/phase-1.md). Memory, retrieval and later-phase features are not implemented.
 
 ## Authority
 
@@ -47,9 +47,11 @@ pnpm prisma:migrate:deploy
 pnpm dev
 ```
 
-Open [Aevum](http://localhost:3000). The page offers Google sign-in and account/profile settings. Connection status can be expanded separately. The [health endpoint](http://localhost:3001/api/v1/health), [Swagger UI](http://localhost:3001/api/v1/docs), and [OpenAPI JSON](http://localhost:3001/api/v1/openapi.json) are served by NestJS.
+Open [Aevum](http://localhost:3000). Sign in to create conversations and chat; account/profile settings are available at `/account`. The [health endpoint](http://localhost:3001/api/v1/health), [Swagger UI](http://localhost:3001/api/v1/docs), and [OpenAPI JSON](http://localhost:3001/api/v1/openapi.json) are served by NestJS.
 
 For sign-in, configure `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `apps/api/.env` and register the exact callback described in [Google login setup](docs/phase-1.md#local-google-login).
+
+For AI responses, set `OPENAI_API_KEY` only in `apps/api/.env` and restart the API. The key is optional for startup, login and saved history. See [AI configuration](docs/phase-2.md#configuration) for approved defaults and cost controls. Never put the key in a `NEXT_PUBLIC_*` variable.
 
 `pnpm dev` builds shared contracts and generates Prisma Client before launching both apps. Alternatively, use `pnpm dev:api` and `pnpm dev:web` in separate terminals. Ctrl+C stops the app processes. `pnpm db:down` stops the database while retaining its volume.
 
@@ -82,7 +84,7 @@ The local database port binds to 127.0.0.1. This local scaffold is not a product
 
 ## Database
 
-Prisma lives exclusively in the API package. The initial migration enables pgvector and creates no domain tables or vector indexes. The Phase 1 migration adds User, AuthIdentity, Session, Conversation, Message and IdempotencyRecord. Prisma also maintains its own migration history.
+Prisma lives exclusively in the API package. The initial migration enables pgvector and creates no domain tables or vector indexes. Phase 1 adds User, AuthIdentity, Session, Conversation, Message and IdempotencyRecord. Phase 2 adds GenerationAttempt with reviewed partial unique indexes and lifecycle/usage checks. Prisma also maintains its own migration history.
 
 ```text
 pnpm prisma:migrate:deploy

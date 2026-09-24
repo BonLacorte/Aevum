@@ -2,8 +2,9 @@ import {
   readSecurityEnvironment,
   type SecurityEnvironment,
 } from './security-environment';
+import { readAIEnvironment, type AIEnvironment } from './ai-environment';
 
-export interface Environment extends SecurityEnvironment {
+export interface Environment extends SecurityEnvironment, AIEnvironment {
   databaseUrl: string;
   host: string;
   port: number;
@@ -63,6 +64,7 @@ export function readEnvironment(source: NodeJS.ProcessEnv): Environment {
     throw new Error('WEB_ORIGIN must be in WEB_ORIGINS.');
   return {
     ...security,
+    ...readAIEnvironment(source),
     databaseUrl,
     host: source.API_HOST ?? 'localhost',
     port,

@@ -1,16 +1,86 @@
 # Aevum — Codex Progress
 
-## Current State
+## Current State — Phase 2, 2026-09-24
+
+Phase 2 — AI Conversation is complete. All 78 automated tests, production builds, database/migration checks, responsive browser verification and the explicitly authorized real OpenAI smoke tests passed. Phase 3 has not begun. Changes are uncommitted. Phase 1 remains complete, including the user's confirmed manual Google login/profile/logout verification.
+
+The approved Phase 2 scope and refinements are recorded in `specs/decisions/phase-2-implementation-amendment.md`. No new infrastructure or later-phase feature was introduced. Operational configuration, endpoints and repeatable smoke tools are documented in `docs/phase-2.md` and README.
+
+### Phase 2 implementation
+
+- Server-owned AIProvider abstraction and official OpenAI Responses adapter: `store:false`, streaming, `gpt-5.6-terra`, medium reasoning, configurable 32768 input/output ceilings, no tools/provider conversation state/fallback, SDK retries disabled.
+- Repository-owned `conversation-v1` instructions, approved profile whitelist and bounded current-thread context. Local supported tokenizer mappings use margin; unknown models use a conservative UTF-8 byte estimate. Mandatory context over budget returns 422 without losing USER content. Provider usage is factual metadata, not estimated cost.
+- GenerationAttempt lifecycle, nullable unique Assistant association, persisted deadline, ownership FKs, lifecycle/usage CHECK constraints and partial uniqueness for one active generation per Conversation and one completed generation per surviving source USER.
+- Short per-user PostgreSQL transactions serialize admission and final persistence across instances. Assistant/Attempt/sequence/activity commit atomically without changing Conversation metadata version. Conditional completion and retries handle late output, expiry and lost commit acknowledgements.
+- Session/Origin/CSRF/owner-protected POST generation with required idempotency and owner-scoped GET generation-state. Seven Aevum NDJSON events include distinct confirmed-unsaved and unconfirmed-save outcomes. Same-key replay never calls the provider; explicit Retry uses a new Attempt for the same eligible USER.
+- Browser/socket cancellation, first-text/overall deadlines, bounded transient pre-output retries, persisted per-user rate/concurrency limits and opportunistic expired-attempt recovery. No worker, queue or resumable stream.
+- Archive/Message deletion cancels active generation; source deletion preserves separately saved Assistants with minimal metadata; Assistant deletion does not enable Regenerate; Conversation deletion removes Attempts/messages and scrubs receipts.
+- Responsive Chat list/create/history/composer, transient streaming, Cancel/Retry, refresh/reconciliation, rename/archive/restore/delete and existing account/profile route. Safe Markdown supports code/tables, blocks raw HTML/unsafe links/remote image loads. Native deletion confirmation supports keyboard focus and dismissal.
+- Metadata-only logging and optional server key: keyless startup/non-AI use works; generation returns sanitized 503. No API key is sent through generation responses.
+
+### Phase 2 dependencies and migration
+
+Only the approved direct dependencies were added and pinned after registry verification:
+
+| Package         | Version | Problem solved                           |
+| --------------- | ------- | ---------------------------------------- |
+| openai          | 7.23.0  | Official Responses streaming SDK         |
+| js-tiktoken     | 1.0.21  | Local token counting without runtime CDN |
+| react-markdown  | 10.1.0  | React Markdown rendering                 |
+| remark-gfm      | 4.0.1   | Tables and other approved GFM syntax     |
+| rehype-sanitize | 6.0.0   | Sanitize rendered Markdown structure     |
+
+Added/reviewed/deployed `20260923000000_generation_attempts` without rewriting either earlier migration. All three migrations are applied to development `aevum` and `aevum_test`; repeated deployment is a no-op and Prisma reports no drift. A uniquely named fresh database also passed all three migrations, then was removed. Raw PostgreSQL inspection confirmed both partial unique indexes, both GenerationAttempt CHECK constraints, four owner/Conversation FKs and pgvector 0.8.6. Development data/volume were retained.
+
+### Phase 2 validation actually run
+
+| Check                                        | Result                                                                                                                                                                                                |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm install --frozen-lockfile`             | Passed; exact lockfile retained                                                                                                                                                                       |
+| `pnpm lint`                                  | Passed                                                                                                                                                                                                |
+| `pnpm format:check`                          | Passed                                                                                                                                                                                                |
+| `pnpm typecheck`                             | Passed                                                                                                                                                                                                |
+| `pnpm test`                                  | Passed: 29 backend unit/API/security + 25 frontend tests                                                                                                                                              |
+| `pnpm test:integration`                      | Passed: 24 PostgreSQL tests                                                                                                                                                                           |
+| `pnpm build`                                 | Passed: shared, API and Next.js production builds                                                                                                                                                     |
+| Prisma validate/generate/deploy/status/drift | Passed; all three migrations current, no difference                                                                                                                                                   |
+| Compose configuration/start/health           | Passed                                                                                                                                                                                                |
+| Fresh migration/custom SQL inspection        | Passed using `scripts/check-phase2-database.mjs`                                                                                                                                                      |
+| OpenAPI/NDJSON contracts                     | Passed in automated suite                                                                                                                                                                             |
+| Playwright browser                           | Create/send, Markdown history, refresh/reload, rename, archive/restore; 1440px desktop and 390px mobile, no horizontal overflow; permanent deletion, safe initial focus and Escape dismissal verified |
+| Explicit real OpenAI smoke                   | Passed twice, including final adapter/save logic; streaming, durable Assistant/usage/history, cancel/no partial, Retry without duplicate USER, keyless restart/503 and working non-AI routes          |
+| `git diff --check`                           | Passed                                                                                                                                                                                                |
+
+All 78 automated tests are deterministic and independent of real OpenAI credits. Coverage includes context privacy/budget, refusal/incomplete/EOF handling, retry ceilings, timeouts, actual HTTP disconnect, owner/CSRF isolation, two-instance admission races, minute/hour limits, deletion/late-output fences, completed-source duplicate prevention, confirmed vs ambiguous persistence, lost commit acknowledgement, session revocation at finalization, and startup recovery racing final persistence. No durable Assistant survives a losing terminal transition.
+
+Live smoke used the explicitly authorized key from `apps/api/.env`, temporary dedicated-test fixtures and non-sensitive prompts. The final successful short response reported 262 input / 16 output / 278 total tokens with model `gpt-5.6-terra`. Two full smoke runs made six intended provider generations (including cancellation and Retry); cancellation usage is not claimed as fully accounted. Saved credentials were not changed or printed. Manual fixtures are cleaned by the harness.
+
+Browser artifacts are ignored under `output/playwright/` and `.playwright-cli/`. Browser verification used an isolated fake-provider/test-session harness, with no production auth bypass or fake-provider endpoint. The real provider was verified separately through the actual HTTP generation/security/persistence path.
+
+Final cleanup verification passed: the manual browser harness compiles, exits successfully on Enter and removes its temporary authentication state. All dedicated-test Users, Sessions, Conversations, Messages, Attempts and receipts were verified empty after cleanup. Test browser/API/web processes were stopped; the local PostgreSQL service remains healthy. The saved OpenAI key was absent from all 14 compiled browser asset files checked, and no credentials were printed or modified.
+
+Environment interruptions were resolved without resetting volumes: the E: workspace was temporarily unavailable, automatic approval review briefly failed due to account usage limits, and PostgreSQL needed restarting after reconnection. The interrupted browser fixture was explicitly removed using its verified test-session owner. The final graceful-cleanup check passed in an interactive terminal; no additional paid OpenAI calls were needed during this completion step.
+
+### Phase 2 limits and stop boundary
+
+- As approved, deleting a Conversation removes its Attempt-based rate history; these limits are basic cost/abuse protection, not deletion-resistant billing quotas.
+- Unknown-model token estimates are intentionally conservative and can omit more older context. No summarization is performed.
+- Cancellation cannot undo a commit that already won, and network loss can temporarily leave save status unconfirmed. The UI reconciles against durable state; interrupted slots recover on expiry/relevant requests.
+- No unresolved product/major architecture decision is identified. Production deployment/TLS/at-rest encryption remain outside this local implementation.
+- Optional transitive `@scarf/scarf` installation telemetry remains disabled; no unapproved dependency/build script was enabled.
+- Stop after the Phase 2 completion report. Do not begin Memory, embeddings, RAG, Journal, Goals, Projects or any later phase without a new explicit gate.
+
+## Historical Phase 1 Report
 
 Phase 1 — Identity & Core Persistence is complete. All 48 automated tests pass: 23 backend unit/API/security tests, 16 frontend component tests, and 9 PostgreSQL integration tests. Lint, formatting, typecheck, production builds, Prisma validation/generation, migration deployment/status/drift checks, and Compose health pass.
 
 On 2026-09-22, the user confirmed successful manual Google sign-in: OAuth returned to Aevum correctly, the authenticated account/profile was accessible, profile edits saved and persisted after reload/refresh, and both sign-out and sign-out everywhere behaved correctly. Manual verification is complete.
 
-Phase 0 and Phase 1 specifications were committed before implementation (40b8874 and b19fc6a). Phase 1 changes remain uncommitted. No Phase 2 implementation has begun.
+Phase 0 and Phase 1 specifications were committed before implementation (40b8874 and b19fc6a). Phase 1 was committed as 9aa8d76. Phase 2 specifications were committed as b8db70f; implementation is now approved under specs/decisions/phase-2-implementation-amendment.md.
 
-## Active Phase and Next Step
+## Historical Phase 1 Completion / Phase 2 Handoff
 
-Phase 1 — Identity & Core Persistence is complete under the approved 2026-09-21 implementation amendment. Stop after the completion record and git status report. Phase 2 has not started and requires a new explicit instruction and its specification gate.
+Phase 1 — Identity & Core Persistence was completed under the approved 2026-09-21 implementation amendment. Phase 2 implementation was authorized on 2026-09-23. The sections below retain Phase 1 historical results; the Phase 2 state above supersedes their scope/architecture snapshot.
 
 ## Completed Milestones
 

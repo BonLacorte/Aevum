@@ -1,6 +1,6 @@
 # GenerationAttempt Domain Specification
 
-**Status:** Approved for Phase 2
+**Status:** Approved for Phase 2, refined by the [implementation amendment](../decisions/phase-2-implementation-amendment.md).
 
 ## Purpose
 
@@ -16,6 +16,7 @@ GenerationAttempt
 - userId
 - conversationId
 - userMessageId
+- assistantMessageId? (unique)
 - status: GENERATING | COMPLETED | FAILED | CANCELLED
 - provider
 - model
@@ -28,6 +29,7 @@ GenerationAttempt
 - cachedInputTokens?
 - failureCode?
 - startedAt
+- deadlineAt
 - completedAt?
 - createdAt
 - updatedAt
@@ -78,3 +80,5 @@ Do not persist calculated dollar cost as canonical historical data.
 ## Deletion
 
 GenerationAttempts are operational metadata tied to personal Conversation history and must not survive permanent deletion of their owning User/Conversation in a way that violates Aevum privacy rules.
+
+Deleting a source USER clears `userMessageId`; its separately saved Assistant and minimal metadata survive. Deleting the Assistant clears its association but preserves COMPLETED, so deletion does not enable Regenerate. Archive/any Message deletion cancels active generation; Conversation deletion removes all Attempts and retires relevant receipts. Attempt-based rate history is intentionally deleted with its Conversation.

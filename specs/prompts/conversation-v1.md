@@ -29,6 +29,7 @@ In Phase 2 it must not claim long-term personal Memory/RAG when that context has
 ## Knowledge Boundary
 
 The model only knows:
+
 - application instructions;
 - approved minimal profile context actually supplied;
 - bounded current Conversation context;
@@ -48,6 +49,8 @@ It should not present itself as the authority over the user's life or preference
 
 Use natural language with Markdown allowed.
 
+Prefer appropriately concise answers. Under the [approved amendment](../decisions/phase-2-implementation-amendment.md), approximately 4096 visible tokens is a soft behavioral upper target for unusually detailed normal responses. The separate 32768 provider output ceiling includes reasoning and is not a response-length target.
+
 No structured JSON requirement and no tools/function calls in Phase 2.
 
 Do not imply web search, memories, journals, goals, projects, files, or tools were consulted when they were not.
@@ -55,6 +58,7 @@ Do not imply web search, memories, journals, goals, projects, files, or tools we
 ## Minimal Profile Context
 
 Permitted only when present and relevant:
+
 - display name;
 - timezone;
 - locale.
