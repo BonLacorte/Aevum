@@ -6,6 +6,7 @@ export interface ConversationSummary {
   lastActivityAt: string;
 }
 export interface ChatMessage {
+  memoryProcessing?: import('./memory').MemoryProcessing | null;
   id: string;
   conversationId: string;
   role: 'USER' | 'ASSISTANT';

@@ -47,6 +47,7 @@ before(async () => {
 after(async () => {
   if (db && users.length) {
     await db.idempotencyRecord.deleteMany({ where: { userId: { in: users } } });
+    await db.job.deleteMany({ where: { userId: { in: users } } });
     await db.message.deleteMany({ where: { userId: { in: users } } });
     await db.conversation.deleteMany({ where: { userId: { in: users } } });
     await db.session.deleteMany({ where: { userId: { in: users } } });

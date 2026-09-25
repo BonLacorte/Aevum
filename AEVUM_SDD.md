@@ -661,9 +661,7 @@ Do not rely on fragile prose parsing when structured output is available.
 
 ## 23. Memory Processing Order
 
-The user-facing response should be generated first.
-
-Memory extraction happens afterward.
+Persist the USER Message and its unique extraction Job atomically. This durable enqueue is part of source persistence. Chat never waits for Job claiming, provider work, reconciliation, or Memory persistence. Extraction is independent of Assistant-generation success; subsequent worker failure cannot change the successfully persisted Message or Assistant-generation behavior.
 
 Conceptual conversation flow:
 
@@ -1372,7 +1370,7 @@ These should be resolved in later SDD amendments or feature specifications.
 - **DEC-022** — Canonical Memory may have multiple supporting sources.
 - **DEC-023** — Personal truth may change over time.
 - **DEC-024** — AI importance with user override.
-- **DEC-025** — Response first; extraction afterward.
+- **DEC-025** — Amended by the approved Phase 3 implementation amendment: atomically enqueue extraction with USER Message persistence; Chat and background processing proceed independently.
 - **DEC-026** — V1 extracts Memory only from user-authored content.
 - **DEC-027** — Project may optionally belong to a Goal.
 - **DEC-028** — Basic explicit Memory relations; no graph database.

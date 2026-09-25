@@ -41,6 +41,9 @@ enum GenerationStatus {
 }
 
 model User {
+  memoryRevision BigInt @default(0) @map("memory_revision")
+  memories Memory[]
+  memoryJobs Job[]
   id           String        @id @default(uuid(7)) @db.Uuid
   email        String        @db.VarChar(320)
   displayName  String?       @map("display_name") @db.VarChar(100)
@@ -111,6 +114,9 @@ model Conversation {
 }
 
 model Message {
+  memoryProvenance MemoryProvenance[]
+  memoryJobs Job[]
+  @@unique([id, userId, role])
   id                String      @id @default(uuid(7)) @db.Uuid
   userId            String      @map("user_id") @db.Uuid
   conversationId    String      @map("conversation_id") @db.Uuid
@@ -168,6 +174,12 @@ model GenerationAttempt {
 }
 
 model IdempotencyRecord {
+  memoryId String? @map("memory_id") @db.Uuid
+  memoryVersionId String? @map("memory_version_id") @db.Uuid
+  memory Memory? @relation(fields: [memoryId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)
+  memoryVersion MemoryVersion? @relation(fields: [memoryVersionId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)
+  @@index([userId, memoryId])
+  @@index([userId, memoryVersionId])
   id             String       @id @default(uuid(7)) @db.Uuid
   userId         String       @map("user_id") @db.Uuid
   operation      String       @db.VarChar(120)
@@ -187,4 +199,141 @@ model IdempotencyRecord {
   @@index([userId, conversationId])
   @@index([userId, messageId])
   @@map("idempotency_records")
+}
+
+enum MemoryStatus {
+  ACTIVE
+  ARCHIVED
+  SUPERSEDED
+  @@map("memory_status")
+}
+enum MemoryType {
+  FACT
+  PREFERENCE
+  LEARNING
+  DECISION
+  EXPERIENCE
+  INTENTION
+  @@map("memory_type")
+}
+enum MemoryAuthorKind {
+  AI_EXTRACTION
+  USER_CORRECTION
+  USER_CREATED
+  @@map("memory_author_kind")
+}
+enum ProvenanceOrigin {
+  USER_MESSAGE
+  USER_CREATED
+  USER_CORRECTION
+  @@map("provenance_origin")
+}
+enum JobType {
+  EXTRACT_MEMORIES
+  @@map("job_type")
+}
+enum JobStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  @@map("job_status")
+}
+model Memory {
+  id String @id @default(uuid(7)) @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  status MemoryStatus @default(ACTIVE)
+  activeVersionId String? @map("active_version_id") @db.Uuid
+  userImportance Int? @map("user_importance")
+  supersededByMemoryId String? @map("superseded_by_memory_id") @db.Uuid
+  version Int @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  versions MemoryVersion[] @relation("MemoryHistory")
+  activeVersion MemoryVersion? @relation("MemoryActive", fields: [activeVersionId, id, userId], references: [id, memoryId, userId], onDelete: Restrict, onUpdate: Restrict)
+  supersededBy Memory? @relation("MemorySupersession", fields: [supersededByMemoryId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)
+  predecessors Memory[] @relation("MemorySupersession")
+  receipts IdempotencyRecord[]
+  @@unique([id, userId])
+  @@index([userId, status, updatedAt(sort: Desc), id(sort: Desc)])
+  @@index([userId, updatedAt(sort: Desc), id(sort: Desc)])
+  @@index([userId, supersededByMemoryId])
+  @@map("memories")
+}
+model MemoryVersion {
+  id String @id @default(uuid(7)) @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  memoryId String @map("memory_id") @db.Uuid
+  version Int
+  type MemoryType
+  content String @db.Text
+  normalizedContent String @map("normalized_content") @db.Text
+  contentHash String @map("content_hash") @db.Char(64)
+  aiImportance Int @map("ai_importance")
+  confidence Decimal @db.Decimal(4,3)
+  validFrom DateTime? @map("valid_from") @db.Date
+  validUntil DateTime? @map("valid_until") @db.Date
+  authorKind MemoryAuthorKind @map("author_kind")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  memory Memory @relation("MemoryHistory", fields: [memoryId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)
+  selectedBy Memory[] @relation("MemoryActive")
+  provenance MemoryProvenance[]
+  receipts IdempotencyRecord[]
+  @@unique([memoryId, version])
+  @@unique([id, userId])
+  @@unique([id, memoryId, userId])
+  @@index([userId, contentHash])
+  @@map("memory_versions")
+}
+model MemoryProvenance {
+  id String @id @default(uuid(7)) @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  memoryVersionId String @map("memory_version_id") @db.Uuid
+  originKind ProvenanceOrigin @map("origin_kind")
+  messageId String? @map("message_id") @db.Uuid
+  sourceMessageRole MessageRole? @map("source_message_role")
+  sourceExcerpt String? @map("source_excerpt") @db.Text
+  sourceStart Int? @map("source_start")
+  sourceEnd Int? @map("source_end")
+  originalTemporalExpression String? @map("original_temporal_expression") @db.VarChar(500)
+  resolvedTemporalValue String? @map("resolved_temporal_value") @db.VarChar(21)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  memoryVersion MemoryVersion @relation(fields: [memoryVersionId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)
+  message Message? @relation(fields: [messageId, userId, sourceMessageRole], references: [id, userId, role], onDelete: Restrict, onUpdate: Restrict)
+  @@index([memoryVersionId])
+  @@index([userId, messageId])
+  @@map("memory_provenance")
+}
+model Job {
+  id String @id @default(uuid(7)) @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  type JobType @default(EXTRACT_MEMORIES)
+  status JobStatus @default(PENDING)
+  sourceMessageId String @map("source_message_id") @db.Uuid
+  sourceMessageRole MessageRole @default(USER) @map("source_message_role")
+  promptVersion String @map("prompt_version") @db.VarChar(64)
+  reconciliationPromptVersion String @map("reconciliation_prompt_version") @db.VarChar(64)
+  model String @db.VarChar(200)
+  sourceTimezone String @map("source_timezone") @db.VarChar(100)
+  sourceLocale String @map("source_locale") @db.VarChar(100)
+  candidateCount Int? @map("candidate_count")
+  outcomeSummary Json? @map("outcome_summary")
+  attemptCount Int @default(0) @map("attempt_count")
+  maxAttempts Int @default(3) @map("max_attempts")
+  availableAt DateTime @default(now()) @map("available_at") @db.Timestamptz(3)
+  lockedAt DateTime? @map("locked_at") @db.Timestamptz(3)
+  lockExpiresAt DateTime? @map("lock_expires_at") @db.Timestamptz(3)
+  leaseToken String? @map("lease_token") @db.Uuid
+  lastErrorCode String? @map("last_error_code") @db.VarChar(64)
+  startedAt DateTime? @map("started_at") @db.Timestamptz(3)
+  completedAt DateTime? @map("completed_at") @db.Timestamptz(3)
+  lastRetriedAt DateTime? @map("last_retried_at") @db.Timestamptz(3)
+  version Int @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  source Message @relation(fields: [sourceMessageId, userId, sourceMessageRole], references: [id, userId, role], onDelete: Restrict, onUpdate: Restrict)
+  @@unique([userId, type, sourceMessageId, promptVersion])
+  @@map("jobs")
 }

@@ -39,7 +39,7 @@ MemoryVersion
 - Effective importance = `Memory.userImportance ?? activeVersion.aiImportance`.
 - Semantic content/type/temporal changes create a new version.
 - Importance override and archive/restore are metadata changes and do not create semantic versions.
-- No individual version deletion in V1.
+- No user-facing individual version deletion in V1. Source-deletion privacy cleanup may remove unsupported historical versions under [the approved Phase 3 amendment](../decisions/phase-3-implementation-amendment.md); surviving version numbers are never renumbered or reused.
 
 ## Lifecycle
 
@@ -60,6 +60,8 @@ old.supersededByMemoryId = new.id
 ```
 
 Only set `validFrom`/`validUntil` when source language supports them. Do not fabricate dates.
+
+Supersession preserves all existing immutable versions unchanged. Do not mutate old date bounds or create an AI closing version. Date bounds use nullable PostgreSQL DATE values, with an inclusive `validUntil`; meaningful time-of-day remains in content when it cannot be represented faithfully.
 
 ## User Authority
 

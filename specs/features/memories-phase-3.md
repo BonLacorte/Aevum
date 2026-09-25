@@ -45,6 +45,7 @@ Do not expose lease/worker internals, raw provider errors, or hidden candidates.
 ## Explicit Non-Goals
 
 No:
+
 - embeddings;
 - semantic Search;
 - RAG;

@@ -109,15 +109,17 @@ No embeddings/vector search dependency in Phase 3. Hashes may optimize exact che
 All provider calls happen outside DB transactions.
 
 Final persistence uses short transactions and revalidates:
+
 - source still exists;
 - source owner matches;
 - current Memory/version state is still valid;
 - another concurrent reconciliation did not invalidate the AI result.
 
 Atomic operations:
+
 - NEW: Memory + initial version + provenance + activeVersion pointer.
 - Correction: new version + provenance + activeVersion update.
-- Life change: new Memory/version/provenance + old supersession + explicit temporal boundaries where supported.
+- Life change: new Memory/version/provenance + old supersession. Preserve existing immutable versions, including their dates; record supported dates on the new representation. Do not synthesize AI closing versions. See the Phase 3 implementation amendment.
 
 If source deletion races processing, no canonical Memory may commit from deleted content.
 

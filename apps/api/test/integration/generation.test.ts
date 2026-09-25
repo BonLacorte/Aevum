@@ -73,6 +73,7 @@ after(async () => {
     const where = { userId: { in: users } };
     await db.idempotencyRecord.deleteMany({ where });
     await db.generationAttempt.deleteMany({ where });
+    await db.job.deleteMany({ where });
     await db.message.deleteMany({ where });
     await db.conversation.deleteMany({ where });
     await db.session.deleteMany({ where });

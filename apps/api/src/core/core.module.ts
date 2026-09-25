@@ -9,8 +9,9 @@ import {
 import { CoreService } from './core.service';
 import { CursorService } from './cursor.service';
 import { IdempotencyService } from './idempotency.service';
+import { MemoryModule } from '../memory/memory.module';
 @Module({
-  imports: [DatabaseModule, EnvironmentModule],
+  imports: [DatabaseModule, EnvironmentModule, MemoryModule],
   controllers: [UserController, ConversationController, MessageController],
   providers: [CoreService, CursorService, IdempotencyService],
 })

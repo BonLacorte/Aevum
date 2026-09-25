@@ -4,6 +4,15 @@ export interface HealthResponse {
   service: 'aevum-api';
 }
 export type {
+  MemoryType,
+  MemoryStatus,
+  MemoryVersionView,
+  MemoryView,
+  ProvenanceView,
+  MemoryProcessing,
+  MemoryInput,
+} from './memory';
+export type {
   ConversationSummary,
   ChatMessage,
   Page,

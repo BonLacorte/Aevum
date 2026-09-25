@@ -36,4 +36,4 @@ Assistant Messages are never provenance.
 
 Corrections get new correction provenance and do not automatically inherit old source provenance. `SUPPORTS_EXISTING` may attach a later User Message as additional provenance to the active version.
 
-Deleting a source Message removes its provenance. If no valid provenance remains, delete the derived Memory and dependent artifacts. USER_CREATED and USER_CORRECTION provenance count as surviving provenance.
+Deleting a source Message removes its provenance. Under [the approved Phase 3 amendment](../decisions/phase-3-implementation-amendment.md), an unsupported non-active historical version is removed without renumbering surviving versions. If the active version loses all valid provenance, delete the entire Memory and its remaining versions/provenance/artifacts; never reactivate an older representation. USER_CREATED and USER_CORRECTION provenance count as surviving provenance. This privacy cascade does not introduce a user-facing version-delete operation.

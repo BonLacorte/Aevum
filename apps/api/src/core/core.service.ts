@@ -19,6 +19,10 @@ import {
 } from './contracts';
 import { CursorService } from './cursor.service';
 import { IdempotencyService } from './idempotency.service';
+import { MemoryWorker } from '../memory/worker';
+import { deleteSourceMemories } from '../memory/persistence';
+import { processingView } from '../memory/contracts';
+import { MEMORY_ENV, type MemoryEnvironment } from '../memory/config';
 import {
   assertNoActiveGeneration,
   cancelConversationAttempts,
@@ -31,6 +35,8 @@ export class CoreService {
     @Inject(UnitOfWork) private readonly uow: UnitOfWork,
     @Inject(CursorService) private readonly cursors: CursorService,
     @Inject(IdempotencyService) private readonly receipts: IdempotencyService,
+    @Inject(MemoryWorker) private readonly memories: MemoryWorker,
+    @Inject(MEMORY_ENV) private readonly memoryEnv: MemoryEnvironment,
   ) {}
   async me(auth: AuthContext) {
     const user = await this.prisma.user.findUnique({
@@ -203,6 +209,16 @@ export class CoreService {
       const c = await this.ownedConversation(tx, auth.userId, id);
       assertVersion(c.version, version);
       await this.receipts.retire(tx, auth.userId, { conversationId: id });
+      const sources = await tx.message.findMany({
+        where: { userId: auth.userId, conversationId: id },
+        select: { id: true },
+      });
+      await deleteSourceMemories(
+        tx,
+        auth.userId,
+        sources.map((s) => s.id),
+        this.receipts,
+      );
       await tx.generationAttempt.deleteMany({
         where: { userId: auth.userId, conversationId: id },
       });
@@ -236,7 +252,7 @@ export class CoreService {
     const page = rows.slice(0, limit);
     const last = page.at(-1);
     return {
-      data: page.map(messageResponse),
+      data: await this.withProcessing(auth.userId, page),
       page: {
         nextCursor:
           rows.length > limit && last
@@ -244,6 +260,22 @@ export class CoreService {
             : null,
       },
     };
+  }
+  private async withProcessing(
+    userId: string,
+    messages: Parameters<typeof messageResponse>[0][],
+  ) {
+    const jobs = await this.prisma.job.findMany({
+      where: { userId, sourceMessageId: { in: messages.map((m) => m.id) } },
+      orderBy: { createdAt: 'desc' },
+    });
+    return messages.map((m) => ({
+      ...messageResponse(m),
+      memoryProcessing: processingView(
+        jobs.find((j) => j.sourceMessageId === m.id) ?? null,
+        this.memoryEnv.retryCooldownMs,
+      ),
+    }));
   }
   createMessage(
     auth: AuthContext,
@@ -280,6 +312,7 @@ export class CoreService {
               createdAt,
             },
           });
+          const processing = await this.memories.enqueue(tx, auth.userId, m.id);
           // Activity and ordering do not invalidate metadata edits in another tab.
           await tx.conversation.update({
             where: { id },
@@ -292,7 +325,13 @@ export class CoreService {
           return {
             conversationId: id,
             messageId: m.id,
-            response: messageResponse(m),
+            response: {
+              ...messageResponse(m),
+              memoryProcessing: processingView(
+                processing,
+                this.memoryEnv.retryCooldownMs,
+              ),
+            },
           };
         },
       ),
@@ -306,6 +345,7 @@ export class CoreService {
       if (!m) throw notFound();
       await cancelConversationAttempts(tx, auth.userId, m.conversationId);
       await this.receipts.retire(tx, auth.userId, { messageId: id });
+      await deleteSourceMemories(tx, auth.userId, [id], this.receipts);
       await tx.generationAttempt.updateMany({
         where: { userId: auth.userId, userMessageId: id },
         data: { userMessageId: null },

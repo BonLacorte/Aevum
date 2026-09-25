@@ -16,6 +16,7 @@ import type {
 import { ApiError, json, mutate, readGeneration } from '../lib/chat-api';
 import { Account } from './account';
 import { Markdown } from './markdown';
+import { MemoryProcessing } from './memory-processing';
 interface Profile {
   displayName: string | null;
   timezone: string;
@@ -151,6 +152,29 @@ export function Chat() {
   useEffect(() => {
     if (auth === 'ready') void loadList().catch(report);
   }, [auth, loadList, report]);
+  useEffect(() => {
+    if (auth !== 'ready') return;
+    const id = new URLSearchParams(window.location.search).get('conversation');
+    if (!id || !/^[0-9a-f-]{36}$/i.test(id)) return;
+    const controller = new AbortController();
+    void json<ConversationSummary>(`/conversations/${id}`, controller.signal)
+      .then(async (conversation) => {
+        if (controller.signal.aborted) return;
+        current.current = id;
+        setSelected(conversation);
+        setTitle(conversation.title ?? '');
+        setLoadingHistory(true);
+        try {
+          await Promise.all([loadHistory(id), refreshState(id)]);
+        } finally {
+          if (!controller.signal.aborted) setLoadingHistory(false);
+        }
+      })
+      .catch((e) => {
+        if (!controller.signal.aborted) report(e);
+      });
+    return () => controller.abort();
+  }, [auth, loadHistory, refreshState, report]);
   useEffect(() => {
     if (confirmation && deletionDialog.current) {
       const dialog = deletionDialog.current;
@@ -479,6 +503,9 @@ export function Chat() {
         <Link className="account-link" href="/account">
           Account & profile
         </Link>
+        <Link className="account-link" href="/memories">
+          Memories
+        </Link>
       </aside>
       <section className="conversation-panel" aria-label="Chat">
         {!selected ? (
@@ -581,6 +608,14 @@ export function Chat() {
                     </button>
                   </div>
                   <Markdown>{m.content}</Markdown>
+                  {m.role === 'USER' && m.memoryProcessing && (
+                    <MemoryProcessing
+                      key={`${m.id}:${m.memoryProcessing.version}`}
+                      messageId={m.id}
+                      initial={m.memoryProcessing}
+                      onError={report}
+                    />
+                  )}
                 </article>
               ))}
               {messageCursor && (

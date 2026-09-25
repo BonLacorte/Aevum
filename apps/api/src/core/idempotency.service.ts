@@ -15,8 +15,10 @@ export class IdempotencyService {
     payload: unknown,
     work: () => Promise<{
       response: T;
-      conversationId: string;
+      conversationId?: string;
       messageId?: string;
+      memoryId?: string;
+      memoryVersionId?: string;
     }>,
   ): Promise<T> {
     if (!key || !/^[\x21-\x7e]{1,128}$/.test(key))
@@ -54,6 +56,8 @@ export class IdempotencyService {
         response: result.response as Prisma.InputJsonValue,
         conversationId: result.conversationId,
         messageId: result.messageId,
+        memoryId: result.memoryId,
+        memoryVersionId: result.memoryVersionId,
         expiresAt: new Date(now.getTime() + this.env.idempotencySeconds * 1000),
       },
     });
@@ -62,7 +66,11 @@ export class IdempotencyService {
   async retire(
     tx: Prisma.TransactionClient,
     userId: string,
-    target: { conversationId: string } | { messageId: string },
+    target:
+      | { conversationId: string }
+      | { messageId: string }
+      | { memoryId: string }
+      | { memoryVersionId: string },
   ): Promise<void> {
     await tx.idempotencyRecord.updateMany({
       where: { userId, ...target },
@@ -72,6 +80,8 @@ export class IdempotencyService {
         response: Prisma.DbNull,
         conversationId: null,
         messageId: null,
+        memoryId: null,
+        memoryVersionId: null,
       },
     });
   }

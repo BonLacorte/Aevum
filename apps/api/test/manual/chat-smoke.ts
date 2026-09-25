@@ -15,6 +15,7 @@ import { hash, token } from '../../src/http/crypto';
 import { AI_PROVIDER } from '../../src/generation/ai-provider';
 import { FakeAIProvider } from '../fake-ai-provider';
 import type { GenerationEvent } from '../../src/generation/contracts';
+import { MEMORY_ENV, readMemoryEnvironment } from '../../src/memory/config';
 
 config({ quiet: true });
 const mode = process.argv[2];
@@ -51,6 +52,11 @@ let csrf = '';
 const authFile = resolve('../../output/playwright/phase2-auth.json');
 async function start(keyless = false) {
   const builder = Test.createTestingModule({ imports: [AppModule] })
+    .overrideProvider(MEMORY_ENV)
+    .useValue({
+      ...readMemoryEnvironment({ NODE_ENV: 'test' }),
+      enabled: false,
+    })
     .overrideProvider(ENVIRONMENT)
     .useValue(
       keyless ? { ...environment, openaiApiKey: undefined } : environment,
@@ -153,6 +159,7 @@ async function cleanup() {
   if (db && userId) {
     const where = { userId };
     await db.idempotencyRecord.deleteMany({ where });
+    await db.job.deleteMany({ where });
     await db.generationAttempt.deleteMany({ where });
     await db.message.deleteMany({ where });
     await db.conversation.deleteMany({ where });

@@ -71,6 +71,7 @@ Pending/processing extraction may not recreate Memory from deleted content.
 ## APIs
 
 Codex must propose exact Phase 3 REST endpoints during planning for:
+
 - Memory list/detail/history;
 - Add;
 - correction;
@@ -89,6 +90,7 @@ Implement basic Memories surface only. No semantic Search/RAG.
 ## Required Test Coverage
 
 Cover at minimum:
+
 - atomic initial Memory/version/provenance creation;
 - immutable versions;
 - correction/type/temporal versioning;
@@ -117,6 +119,7 @@ Cover at minimum:
 ## Manual Smoke
 
 Using non-sensitive test data:
+
 - send messages producing zero/one/multiple Memories;
 - verify Chat is not blocked;
 - verify asynchronous appearance;

@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { ProblemFilter } from './http/problem';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import type { Environment } from './config/environment';
+import { addMemoryOpenApi } from './memory/openapi';
 
 export function configureApp(
   app: INestApplication,
@@ -54,7 +55,7 @@ export function configureApp(
     const configuration = new DocumentBuilder()
       .setTitle('Aevum API')
       .setDescription(
-        'Aevum identity, core persistence and Phase 2 NDJSON generation. Mutations require an allowed Origin and session-bound CSRF header. Health reports API liveness only.',
+        'Aevum identity, core persistence, NDJSON generation and Phase 3 Memories. Mutations require an allowed Origin and session-bound CSRF header. Health reports API liveness only.',
       )
       .setVersion('1.0.0')
       .addCookieAuth(
@@ -67,6 +68,7 @@ export function configureApp(
       .addApiKey({ type: 'apiKey', in: 'header', name: 'X-CSRF-Token' }, 'csrf')
       .build();
     const document = SwaggerModule.createDocument(app, configuration);
+    addMemoryOpenApi(document);
     document.components ??= {};
     document.components.schemas ??= {};
     document.components.schemas.Problem = {

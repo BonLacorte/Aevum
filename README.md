@@ -138,6 +138,8 @@ Invoke-RestMethod http://localhost:3001/api/v1/health
 
 Validation outcomes and any limitations are recorded in `CODEX_PROGRESS.md`.
 
+Phase 3 Memory management and processing are documented in [docs/phase-3.md](docs/phase-3.md). The basic Memories surface is at `/memories`; source processing runs inside the NestJS API.
+
 ## Implementation references
 
 The foundation follows the official [Next.js installation documentation](https://nextjs.org/docs/app/getting-started/installation), [NestJS Prisma integration guide](https://docs.nestjs.com/recipes/prisma), and [pgvector documentation](https://github.com/pgvector/pgvector). Version choices are pinned in package manifests and the workspace lockfile.
