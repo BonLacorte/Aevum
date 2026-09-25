@@ -1,3 +1,4 @@
+import { enqueueReindex } from '../search/scheduling';
 import { Inject, Injectable } from '@nestjs/common';
 import type { AuthContext } from '../auth/auth-context';
 import { validLocale, validTimezone } from '../auth/session.service';
@@ -266,7 +267,11 @@ export class CoreService {
     messages: Parameters<typeof messageResponse>[0][],
   ) {
     const jobs = await this.prisma.job.findMany({
-      where: { userId, sourceMessageId: { in: messages.map((m) => m.id) } },
+      where: {
+        userId,
+        type: 'EXTRACT_MEMORIES',
+        sourceMessageId: { in: messages.map((m) => m.id) },
+      },
       orderBy: { createdAt: 'desc' },
     });
     return messages.map((m) => ({
@@ -311,6 +316,10 @@ export class CoreService {
               sequence: c.nextMessageSequence,
               createdAt,
             },
+          });
+          await enqueueReindex(tx, auth.userId, {
+            messageId: m.id,
+            role: 'USER',
           });
           const processing = await this.memories.enqueue(tx, auth.userId, m.id);
           // Activity and ordering do not invalidate metadata edits in another tab.

@@ -27,7 +27,11 @@
     "prisma:validate": "pnpm --filter @aevum/api exec prisma validate",
     "prisma:generate": "pnpm --filter @aevum/api exec prisma generate",
     "prisma:migrate:deploy": "pnpm --filter @aevum/api exec prisma migrate deploy",
-    "prisma:migrate:status": "pnpm --filter @aevum/api exec prisma migrate status"
+    "prisma:migrate:status": "pnpm --filter @aevum/api exec prisma migrate status",
+    "search:backfill": "pnpm --filter @aevum/api search:backfill",
+    "search:rebuild": "pnpm --filter @aevum/api search:rebuild",
+    "search:evaluate": "pnpm --filter @aevum/api search:evaluate",
+    "search:validate-migrations": "pnpm --filter @aevum/api exec node scripts/validate-search-migrations.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

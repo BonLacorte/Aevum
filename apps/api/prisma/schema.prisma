@@ -41,6 +41,7 @@ enum GenerationStatus {
 }
 
 model User {
+  searchDocuments SearchDocument[]
   memoryRevision BigInt @default(0) @map("memory_revision")
   memories Memory[]
   memoryJobs Job[]
@@ -114,6 +115,7 @@ model Conversation {
 }
 
 model Message {
+  searchDocuments SearchDocument[]
   memoryProvenance MemoryProvenance[]
   memoryJobs Job[]
   @@unique([id, userId, role])
@@ -229,6 +231,8 @@ enum ProvenanceOrigin {
   @@map("provenance_origin")
 }
 enum JobType {
+  REINDEX_SEARCH_DOCUMENT
+  GENERATE_EMBEDDING
   EXTRACT_MEMORIES
   @@map("job_type")
 }
@@ -240,6 +244,8 @@ enum JobStatus {
   @@map("job_status")
 }
 model Memory {
+  searchDocuments SearchDocument[]
+  searchJobs Job[]
   id String @id @default(uuid(7)) @db.Uuid
   userId String @map("user_id") @db.Uuid
   status MemoryStatus @default(ACTIVE)
@@ -262,6 +268,7 @@ model Memory {
   @@map("memories")
 }
 model MemoryVersion {
+  searchDocuments SearchDocument[]
   id String @id @default(uuid(7)) @db.Uuid
   userId String @map("user_id") @db.Uuid
   memoryId String @map("memory_id") @db.Uuid
@@ -306,17 +313,29 @@ model MemoryProvenance {
   @@map("memory_provenance")
 }
 model Job {
+  sourceMemoryId String? @map("source_memory_id") @db.Uuid
+  searchDocumentId String? @map("search_document_id") @db.Uuid
+  indexVersion String? @map("index_version") @db.VarChar(64)
+  targetDocumentRevision BigInt? @map("target_document_revision")
+  targetContentHash String? @map("target_content_hash") @db.Char(64)
+  embeddingDimensions Int? @map("embedding_dimensions")
+  embeddingVersion String? @map("embedding_version") @db.VarChar(64)
+  sourceMemory Memory? @relation(fields: [sourceMemoryId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)
+  searchDocument SearchDocument? @relation(fields: [searchDocumentId, sourceMemoryId, userId], references: [id, memoryId, userId], onDelete: Restrict, onUpdate: Restrict)
+  @@index([userId, sourceMemoryId])
+  @@index([userId, sourceMessageId])
+  @@index([searchDocumentId])
   id String @id @default(uuid(7)) @db.Uuid
   userId String @map("user_id") @db.Uuid
   type JobType @default(EXTRACT_MEMORIES)
   status JobStatus @default(PENDING)
-  sourceMessageId String @map("source_message_id") @db.Uuid
-  sourceMessageRole MessageRole @default(USER) @map("source_message_role")
-  promptVersion String @map("prompt_version") @db.VarChar(64)
-  reconciliationPromptVersion String @map("reconciliation_prompt_version") @db.VarChar(64)
-  model String @db.VarChar(200)
-  sourceTimezone String @map("source_timezone") @db.VarChar(100)
-  sourceLocale String @map("source_locale") @db.VarChar(100)
+  sourceMessageId String? @map("source_message_id") @db.Uuid
+  sourceMessageRole MessageRole? @default(USER) @map("source_message_role")
+  promptVersion String? @map("prompt_version") @db.VarChar(64)
+  reconciliationPromptVersion String? @map("reconciliation_prompt_version") @db.VarChar(64)
+  model String? @db.VarChar(200)
+  sourceTimezone String? @map("source_timezone") @db.VarChar(100)
+  sourceLocale String? @map("source_locale") @db.VarChar(100)
   candidateCount Int? @map("candidate_count")
   outcomeSummary Json? @map("outcome_summary")
   attemptCount Int @default(0) @map("attempt_count")
@@ -333,7 +352,38 @@ model Job {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
   user User @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  source Message @relation(fields: [sourceMessageId, userId, sourceMessageRole], references: [id, userId, role], onDelete: Restrict, onUpdate: Restrict)
+  source Message? @relation(fields: [sourceMessageId, userId, sourceMessageRole], references: [id, userId, role], onDelete: Restrict, onUpdate: Restrict)
   @@unique([userId, type, sourceMessageId, promptVersion])
   @@map("jobs")
+}
+
+model SearchDocument {
+  id String @id @default(uuid(7)) @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  memoryId String? @map("memory_id") @db.Uuid
+  memoryVersionId String? @map("memory_version_id") @db.Uuid
+  messageId String? @map("message_id") @db.Uuid
+  searchableText String @map("searchable_text") @db.Text
+  contentHash String @map("content_hash") @db.Char(64)
+  indexVersion String @map("index_version") @db.VarChar(64)
+  revision BigInt @default(1)
+  embedding Unsupported("vector(1536)")?
+  embeddingModel String? @map("embedding_model") @db.VarChar(200)
+  embeddingDimensions Int? @map("embedding_dimensions")
+  embeddingVersion String? @map("embedding_version") @db.VarChar(64)
+  embeddedContentHash String? @map("embedded_content_hash") @db.Char(64)
+  embeddedAt DateTime? @map("embedded_at") @db.Timestamptz(3)
+  sourceCreatedAt DateTime @map("source_created_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  memory Memory? @relation(fields: [memoryId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)
+  memoryVersion MemoryVersion? @relation(fields: [memoryVersionId, memoryId, userId], references: [id, memoryId, userId], onDelete: Restrict, onUpdate: Restrict)
+  message Message? @relation(fields: [messageId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)
+  jobs Job[]
+  @@unique([userId, memoryId])
+  @@unique([userId, messageId])
+  @@unique([id, memoryId, userId])
+  @@index([memoryVersionId])
+  @@map("search_documents")
 }

@@ -1,3 +1,4 @@
+import { enqueueReindex } from '../search/scheduling';
 import {
   Inject,
   Injectable,
@@ -451,6 +452,10 @@ export class GenerationService implements OnApplicationBootstrap {
                 model: result.model,
                 providerRequestId: result.providerRequestId,
               },
+            });
+            await enqueueReindex(tx, auth.userId, {
+              messageId: message.id,
+              role: 'ASSISTANT',
             });
             await tx.conversation.update({
               where: { id: c.id },

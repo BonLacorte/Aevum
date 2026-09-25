@@ -82,3 +82,7 @@ Migration performs no external provider calls.
 Provide idempotent repository/operator commands to enqueue/index existing Memories and Messages and to rebuild SearchDocuments from canonical data.
 
 Do not expose public generic reindex/job APIs.
+
+## Approved activation and operator behavior
+
+The [implementation amendment](../decisions/phase-4-implementation-amendment.md) defaults semantic embeddings off. The switch gates both document and query requests. Disabled/invalid configuration creates lexical documents but no new embedding Jobs; existing pending embedding Jobs spend no attempts. Explicit operator backfill/rebuild after enablement schedules missing embeddings. Regeneration invalidates and schedules durable work, never direct provider loops.

@@ -1,5 +1,8 @@
 # Aevum — Specification-Driven Development Specification
 
+> Phase 4 scope clarification: the approved [Phase 4 decisions](specs/decisions/phase-4-decisions.md) and [implementation amendment](specs/decisions/phase-4-implementation-amendment.md) establish retrieval foundation only. Chat RAG, Assistant Sources and global Search UI require a later explicit gate.
+
+
 **Document:** `AEVUM_SDD.md`  
 **Version:** 0.1  
 **Status:** Draft baseline, approved decisions through DEC-101  

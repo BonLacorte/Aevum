@@ -10,3 +10,5 @@ AEVUM_SDD.md
 AGENTS.md
 CODEX_BOOTSTRAP_PROMPT.md
 .env
+output/playwright
+.playwright-cli

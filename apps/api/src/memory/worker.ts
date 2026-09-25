@@ -11,7 +11,7 @@ import { PrismaService } from '../database/prisma.service';
 import { UnitOfWork } from '../database/unit-of-work';
 import {
   Prisma,
-  type Job,
+  type Job as PersistedJob,
   type Memory,
   type MemoryVersion,
 } from '../generated/prisma/client';
@@ -48,6 +48,15 @@ import {
 } from './persistence';
 import { versionView } from './contracts';
 
+type Job = PersistedJob & {
+  sourceMessageId: string;
+  sourceMessageRole: 'USER';
+  model: string;
+  promptVersion: string;
+  reconciliationPromptVersion: string;
+  sourceTimezone: string;
+  sourceLocale: string;
+};
 const tokens = (model: string, value: unknown) =>
   tokenCounter(model)(JSON.stringify(value)) + 128;
 @Injectable()
@@ -143,7 +152,7 @@ export class MemoryWorker
     return this.uow.retry(async (tx) => {
       const rows = await tx.$queryRaw<
         { id: string }[]
-      >`SELECT j.id FROM jobs j JOIN users u ON u.id=j.user_id WHERE (${userId ?? null}::uuid IS NULL OR j.user_id=${userId ?? null}::uuid) AND j.status='PENDING' AND j.available_at<=clock_timestamp() AND j.attempt_count<j.max_attempts AND u.status='ACTIVE' AND NOT EXISTS(SELECT 1 FROM jobs running WHERE running.user_id=j.user_id AND running.type=j.type AND running.status='PROCESSING') ORDER BY j.available_at,j.id FOR UPDATE OF j SKIP LOCKED LIMIT 1`;
+      >`SELECT j.id FROM jobs j JOIN users u ON u.id=j.user_id WHERE (${userId ?? null}::uuid IS NULL OR j.user_id=${userId ?? null}::uuid) AND j.type='EXTRACT_MEMORIES' AND j.status='PENDING' AND j.available_at<=clock_timestamp() AND j.attempt_count<j.max_attempts AND u.status='ACTIVE' AND NOT EXISTS(SELECT 1 FROM jobs running WHERE running.user_id=j.user_id AND running.type=j.type AND running.status='PROCESSING') ORDER BY j.available_at,j.id FOR UPDATE OF j SKIP LOCKED LIMIT 1`;
       if (!rows[0]) return null;
       const now = await databaseNow(tx);
       return tx.job.update({
@@ -159,11 +168,11 @@ export class MemoryWorker
           version: { increment: 1 },
         },
       });
-    });
+    }) as Promise<Job | null>;
   }
   async recover() {
     await this.db
-      .$executeRaw`WITH expired AS (SELECT id FROM jobs WHERE status='PROCESSING' AND lock_expires_at<=clock_timestamp() ORDER BY lock_expires_at FOR UPDATE SKIP LOCKED LIMIT 100) UPDATE jobs j SET status=CASE WHEN attempt_count<max_attempts THEN 'PENDING'::job_status ELSE 'FAILED'::job_status END,available_at=clock_timestamp()+(${this.env.retryLaterMs} * interval '1 millisecond'),completed_at=CASE WHEN attempt_count>=max_attempts THEN clock_timestamp() ELSE NULL END,locked_at=NULL,lock_expires_at=NULL,lease_token=NULL,last_error_code='MEMORY_LEASE_EXPIRED',version=version+1,updated_at=clock_timestamp() FROM expired WHERE j.id=expired.id`;
+      .$executeRaw`WITH expired AS (SELECT id FROM jobs WHERE type='EXTRACT_MEMORIES' AND status='PROCESSING' AND lock_expires_at<=clock_timestamp() ORDER BY lock_expires_at FOR UPDATE SKIP LOCKED LIMIT 100) UPDATE jobs j SET status=CASE WHEN attempt_count<max_attempts THEN 'PENDING'::job_status ELSE 'FAILED'::job_status END,available_at=clock_timestamp()+(${this.env.retryLaterMs} * interval '1 millisecond'),completed_at=CASE WHEN attempt_count>=max_attempts THEN clock_timestamp() ELSE NULL END,locked_at=NULL,lock_expires_at=NULL,lease_token=NULL,last_error_code='MEMORY_LEASE_EXPIRED',version=version+1,updated_at=clock_timestamp() FROM expired WHERE j.id=expired.id`;
   }
   private async renew(job: Job) {
     const count = await this.db

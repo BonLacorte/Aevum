@@ -328,7 +328,11 @@ export class MemoryService {
     )
       throw notFound();
     const j = await this.db.job.findFirst({
-      where: { userId: auth.userId, sourceMessageId: messageId },
+      where: {
+        userId: auth.userId,
+        type: 'EXTRACT_MEMORIES',
+        sourceMessageId: messageId,
+      },
       orderBy: { createdAt: 'desc' },
     });
     return { processing: processingView(j, this.env.retryCooldownMs) };
@@ -347,7 +351,11 @@ export class MemoryService {
         { version },
         async () => {
           const j = await tx.job.findFirst({
-            where: { userId: auth.userId, sourceMessageId: messageId },
+            where: {
+              userId: auth.userId,
+              type: 'EXTRACT_MEMORIES',
+              sourceMessageId: messageId,
+            },
             orderBy: { createdAt: 'desc' },
           });
           if (!j) throw notFound();

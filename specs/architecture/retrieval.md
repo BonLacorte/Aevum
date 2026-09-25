@@ -95,3 +95,7 @@ Do not log raw query text, Memory/Message text, excerpts, or vectors.
 ## Chat Boundary
 
 Phase 4 retrieval must not automatically feed Chat generation. Full RAG requires the next SDD gate.
+
+## Approved authority and recency clarifications
+
+Under the [implementation amendment](../decisions/phase-4-implementation-amendment.md), generic filters can only narrow normal PERSONAL_CONTEXT. Historical SUPERSEDED Memory requires a separate explicit internal entry point; ARCHIVED Memory remains excluded from personal context. Weak recency uses active MemoryVersion.createdAt or Message.createdAt, never projection timestamps. `minCosineSimilarity` converts to maximum cosine distance as `1 - similarity`.

@@ -70,3 +70,7 @@ Keep derived documents for archived/superseded Memories; normal retrieval filter
 Permanent source deletion removes its SearchDocument/vector. Pending jobs revalidate and become no-ops if source is gone.
 
 SearchDocument and embeddings are derived implementation artifacts, not canonical export records.
+
+## Approved implementation details
+
+See the [Phase 4 implementation amendment](../decisions/phase-4-implementation-amendment.md). `indexVersion` identifies `search-document-v1`; numeric `revision` fences asynchronous projection writes. Memory text/hash uses exact canonical UTF-8 content. PostgreSQL uses owned composite FKs, source-shape checks, per-source uniqueness, a simple FTS expression index and Memory-only cosine HNSW.

@@ -4,6 +4,7 @@ import {
   type ProvenanceOrigin,
 } from '../generated/prisma/client';
 import { contentHash, dateBounds, normalized, type Candidate } from './domain';
+import { enqueueReindex, removeMemoryIndex } from '../search/scheduling';
 import { IdempotencyService } from '../core/idempotency.service';
 
 export type Tx = Prisma.TransactionClient;
@@ -59,6 +60,7 @@ export async function appendVersion(
     where: { id: memoryId },
     data: { activeVersionId: v.id },
   });
+  await enqueueReindex(tx, userId, { memoryId });
   return v;
 }
 export async function addProvenance(
@@ -97,6 +99,7 @@ export async function removeMemory(
   id: string,
   receipts: IdempotencyService,
 ) {
+  await removeMemoryIndex(tx, userId, id);
   await receipts.retire(tx, userId, { memoryId: id });
   await tx.memory.updateMany({
     where: { userId, supersededByMemoryId: id },
@@ -123,6 +126,9 @@ export async function deleteSourceMemories(
   await tx.job.deleteMany({
     where: { userId, sourceMessageId: { in: messageIds } },
   });
+  await tx.searchDocument.deleteMany({
+    where: { userId, messageId: { in: messageIds } },
+  });
   await tx.memoryProvenance.deleteMany({
     where: { userId, messageId: { in: messageIds } },
   });
@@ -138,6 +144,14 @@ export async function deleteSourceMemories(
       await removeMemory(tx, userId, id, receipts);
     else {
       for (const v of unsupported) {
+        if (
+          await tx.searchDocument.findFirst({
+            where: { userId, memoryVersionId: v.id },
+          })
+        ) {
+          await removeMemoryIndex(tx, userId, id);
+          await enqueueReindex(tx, userId, { memoryId: id });
+        }
         await receipts.retire(tx, userId, { memoryVersionId: v.id });
         await tx.memoryVersion.delete({ where: { id: v.id } });
       }

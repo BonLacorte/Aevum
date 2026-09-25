@@ -1,0 +1,219 @@
+import { Inject, Injectable } from '@nestjs/common';
+import type { Job, SearchDocument } from '../generated/prisma/client';
+import { UnitOfWork } from '../database/unit-of-work';
+import { databaseNow, type Tx } from '../memory/persistence';
+import { tokenCounter } from '../generation/context';
+import { INDEX_VERSION, SEARCH_ENV, type SearchEnvironment } from './config';
+import {
+  EMBEDDING_PROVIDER,
+  SearchFailure,
+  vectorLiteral,
+  type EmbeddingProvider,
+} from './provider';
+import { searchableMarkdown, textHash } from './text';
+
+@Injectable()
+export class SearchIndexer {
+  constructor(
+    @Inject(UnitOfWork) private uow: UnitOfWork,
+    @Inject(SEARCH_ENV) private env: SearchEnvironment,
+    @Inject(EMBEDDING_PROVIDER) private provider: EmbeddingProvider,
+  ) {}
+  async onModuleInit() {
+    // Load the ESM Markdown parser before workers take database locks.
+    await searchableMarkdown('');
+  }
+  async enqueueEmbedding(tx: Tx, doc: SearchDocument, retryFailed = false) {
+    if (this.env.unavailable || !doc.memoryId) return;
+    if (
+      doc.embeddedContentHash === doc.contentHash &&
+      doc.embeddingModel === this.env.model &&
+      doc.embeddingDimensions === this.env.dimensions &&
+      doc.embeddingVersion === this.env.embeddingVersion
+    )
+      return;
+    const where = {
+      userId: doc.userId,
+      type: 'GENERATE_EMBEDDING' as const,
+      searchDocumentId: doc.id,
+      targetDocumentRevision: doc.revision,
+      model: this.env.model,
+      embeddingDimensions: this.env.dimensions,
+      embeddingVersion: this.env.embeddingVersion,
+    };
+    const existing = await tx.job.findFirst({
+      where: { ...where, status: { in: ['PENDING', 'PROCESSING', 'FAILED'] } },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (existing) {
+      if (existing.status === 'FAILED' && retryFailed)
+        await tx.job.update({
+          where: { id: existing.id },
+          data: {
+            status: 'PENDING',
+            maxAttempts: existing.attemptCount + 1,
+            availableAt: await databaseNow(tx),
+            completedAt: null,
+            lastRetriedAt: await databaseNow(tx),
+            version: { increment: 1 },
+          },
+        });
+      return;
+    }
+    await tx.job.create({
+      data: {
+        ...where,
+        sourceMemoryId: doc.memoryId,
+        sourceMessageRole: null,
+        indexVersion: INDEX_VERSION,
+        targetContentHash: doc.contentHash,
+        availableAt: await databaseNow(tx),
+        maxAttempts: this.env.attempts,
+      },
+    });
+  }
+  async reindex(tx: Tx, job: Job) {
+    if (job.indexVersion !== INDEX_VERSION)
+      throw new SearchFailure('INDEX_VERSION_UNSUPPORTED');
+    const memory = job.sourceMemoryId
+      ? await tx.memory.findFirst({
+          where: { id: job.sourceMemoryId, userId: job.userId },
+          include: { activeVersion: true },
+        })
+      : null;
+    const message = job.sourceMessageId
+      ? await tx.message.findFirst({
+          where: { id: job.sourceMessageId, userId: job.userId },
+        })
+      : null;
+    if (!memory?.activeVersion && !message) return;
+    const text =
+      memory?.activeVersion?.content ??
+      (await searchableMarkdown(message!.content));
+    const hash = textHash(text);
+    const where = {
+      userId: job.userId,
+      memoryId: memory?.id ?? null,
+      messageId: message?.id ?? null,
+    };
+    let doc = await tx.searchDocument.findFirst({ where });
+    const version = memory?.activeVersionId ?? null;
+    if (!doc)
+      doc = await tx.searchDocument.create({
+        data: {
+          ...where,
+          memoryVersionId: version,
+          searchableText: text,
+          contentHash: hash,
+          indexVersion: INDEX_VERSION,
+          sourceCreatedAt: (memory ?? message)!.createdAt,
+        },
+      });
+    else if (
+      doc.contentHash !== hash ||
+      doc.memoryVersionId !== version ||
+      doc.indexVersion !== INDEX_VERSION ||
+      doc.searchableText !== text
+    ) {
+      if (doc.contentHash !== hash) await this.clearVector(tx, doc.id);
+      doc = await tx.searchDocument.update({
+        where: { id: doc.id },
+        data: {
+          memoryVersionId: version,
+          searchableText: text,
+          contentHash: hash,
+          indexVersion: INDEX_VERSION,
+          revision: { increment: 1 },
+        },
+      });
+    }
+    await this.enqueueEmbedding(tx, doc);
+  }
+  async clearVector(tx: Tx, id: string) {
+    await tx.$executeRaw`UPDATE search_documents SET embedding=NULL,embedding_model=NULL,embedding_dimensions=NULL,embedding_version=NULL,embedded_content_hash=NULL,embedded_at=NULL WHERE id=${id}::uuid`;
+  }
+  private async snapshot(tx: Tx, job: Job) {
+    await tx.$queryRaw`SELECT id FROM jobs WHERE id=${job.id}::uuid FOR UPDATE`;
+    const now = await databaseNow(tx);
+    const lease = await tx.job.findFirst({
+      where: {
+        id: job.id,
+        userId: job.userId,
+        status: 'PROCESSING',
+        leaseToken: job.leaseToken,
+        lockExpiresAt: { gt: now },
+      },
+    });
+    if (!lease) throw new SearchFailure('INDEX_LEASE_LOST');
+    if (
+      this.env.unavailable ||
+      job.model !== this.env.model ||
+      job.embeddingDimensions !== this.env.dimensions ||
+      job.embeddingVersion !== this.env.embeddingVersion ||
+      job.indexVersion !== INDEX_VERSION
+    )
+      return null;
+    const doc = await tx.searchDocument.findFirst({
+      where: { id: job.searchDocumentId!, userId: job.userId },
+      include: { memory: { include: { activeVersion: true } } },
+    });
+    if (
+      !doc ||
+      !doc.memory ||
+      doc.memory.activeVersionId !== doc.memoryVersionId ||
+      doc.revision !== job.targetDocumentRevision ||
+      doc.contentHash !== job.targetContentHash ||
+      doc.indexVersion !== INDEX_VERSION ||
+      doc.memory.activeVersion?.content !== doc.searchableText
+    )
+      return null;
+    const user = await tx.user.findUnique({ where: { id: job.userId } });
+    return user?.status === 'ACTIVE' ? doc : null;
+  }
+  async embed(job: Job, parent: AbortSignal) {
+    const snapshot = await this.uow.retry(async (tx) => {
+      await this.uow.lockUser(tx, job.userId);
+      return this.snapshot(tx, job);
+    });
+    if (!snapshot) return;
+    if (
+      snapshot.embeddedContentHash === snapshot.contentHash &&
+      snapshot.embeddingModel === this.env.model &&
+      snapshot.embeddingDimensions === this.env.dimensions &&
+      snapshot.embeddingVersion === this.env.embeddingVersion
+    )
+      return;
+    if (
+      tokenCounter(this.env.model)(snapshot.searchableText) >
+      this.env.documentTokens
+    )
+      throw new SearchFailure('EMBEDDING_INPUT_TOO_LARGE');
+    const signal = AbortSignal.any([
+      parent,
+      AbortSignal.timeout(this.env.documentMs),
+    ]);
+    const result = await this.provider.embed(
+      {
+        input: snapshot.searchableText,
+        model: this.env.model,
+        dimensions: this.env.dimensions,
+      },
+      signal,
+    );
+    if (signal.aborted) throw new SearchFailure('EMBEDDING_ABORTED', true);
+    const literal = vectorLiteral(result.vector);
+    if (
+      result.model !== this.env.model ||
+      result.dimensions !== this.env.dimensions
+    )
+      throw new SearchFailure('EMBEDDING_INVALID_RESPONSE');
+    await this.uow.retry(async (tx) => {
+      await this.uow.lockUser(tx, job.userId);
+      const current = await this.snapshot(tx, job);
+      if (!current || signal.aborted) return;
+      const count =
+        await tx.$executeRaw`UPDATE search_documents SET embedding=${literal}::vector,embedding_model=${this.env.model},embedding_dimensions=${this.env.dimensions},embedding_version=${this.env.embeddingVersion},embedded_content_hash=content_hash,embedded_at=clock_timestamp(),updated_at=clock_timestamp() WHERE id=${current.id}::uuid AND EXISTS(SELECT 1 FROM jobs WHERE id=${job.id}::uuid AND status='PROCESSING' AND lease_token=${job.leaseToken}::uuid AND lock_expires_at>clock_timestamp())`;
+      if (!count) throw new SearchFailure('INDEX_LEASE_LOST');
+    });
+  }
+}

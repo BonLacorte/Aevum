@@ -4,9 +4,16 @@ import { DatabaseModule } from './database/database.module';
 import { HealthController } from './health/health.controller';
 import { CoreModule } from './core/core.module';
 import { GenerationModule } from './generation/generation.module';
+import { SearchModule } from './search/search.module';
 
 @Module({
-  imports: [AuthBoundaryModule, DatabaseModule, CoreModule, GenerationModule],
+  imports: [
+    AuthBoundaryModule,
+    DatabaseModule,
+    CoreModule,
+    GenerationModule,
+    SearchModule,
+  ],
   controllers: [HealthController],
 })
 export class AppModule {}

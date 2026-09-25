@@ -287,8 +287,11 @@ test('shutdown waits for an in-flight claim and never starts provider work after
   await stopping;
   assert.equal(fake.calls.length, 0);
   assert.equal(
-    (await db.job.findFirstOrThrow({ where: { userId: b.auth.userId } }))
-      .status,
+    (
+      await db.job.findFirstOrThrow({
+        where: { userId: b.auth.userId, type: 'EXTRACT_MEMORIES' },
+      })
+    ).status,
     'PENDING',
   );
 });
@@ -431,7 +434,12 @@ test('atomic scheduling and zero-candidate completion do not depend on assistant
     key,
   );
   await core.createMessage(b.auth, c.id, { content: 'Hello' }, key);
-  assert.equal(await db.job.count({ where: { sourceMessageId: first.id } }), 1);
+  assert.equal(
+    await db.job.count({
+      where: { sourceMessageId: first.id, type: 'EXTRACT_MEMORIES' },
+    }),
+    1,
+  );
   const j = await worker.claim(b.auth.userId);
   assert.ok(j);
   await worker.process(j);
@@ -588,12 +596,14 @@ test('retry exhaustion and explicit retry grant exactly one lifetime attempt', a
     assert.ok(j);
     await worker.process(j);
   }
-  const j = await db.job.findFirstOrThrow({ where: { userId: b.auth.userId } });
+  const j = await db.job.findFirstOrThrow({
+    where: { userId: b.auth.userId, type: 'EXTRACT_MEMORIES' },
+  });
   assert.equal(j.status, 'FAILED');
   assert.equal(j.attemptCount, 3);
   const key = randomUUID();
-  await mem.retry(b.auth, j.sourceMessageId, key, String(j.version));
-  await mem.retry(b.auth, j.sourceMessageId, key, String(j.version));
+  await mem.retry(b.auth, j.sourceMessageId!, key, String(j.version));
+  await mem.retry(b.auth, j.sourceMessageId!, key, String(j.version));
   const retried = await db.job.findUniqueOrThrow({ where: { id: j.id } });
   assert.equal(retried.maxAttempts, 4);
   const claimed = await worker.claim(b.auth.userId);
@@ -607,7 +617,7 @@ test('retry exhaustion and explicit retry grant exactly one lifetime attempt', a
     async () =>
       mem.retry(
         b.auth,
-        j.sourceMessageId,
+        j.sourceMessageId!,
         randomUUID(),
         String(
           (await db.job.findUniqueOrThrow({ where: { id: j.id } })).version,
@@ -702,7 +712,7 @@ test('contradictions produce only sanitized counts and no conflicting canonical 
     'I like tea',
   );
   const job = await db.job.findFirstOrThrow({
-    where: { sourceMessageId: s.m.id },
+    where: { sourceMessageId: s.m.id, type: 'EXTRACT_MEMORIES' },
   });
   assert.deepEqual(job.outcomeSummary, {
     NEW: 0,
@@ -779,7 +789,7 @@ test('strict processing retry API, nullable pre-Phase-3 status and OpenAPI respo
   const b = await browser(),
     s = await source(b);
   const job = await db.job.findFirstOrThrow({
-    where: { sourceMessageId: s.m.id },
+    where: { sourceMessageId: s.m.id, type: 'EXTRACT_MEMORIES' },
   });
   await db.job.update({
     where: { id: job.id },

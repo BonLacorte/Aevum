@@ -177,6 +177,16 @@ test('NDJSON success persists exactly one Assistant, usage/prompt version; same-
   assert.equal(attempt.totalTokens, 30);
   assert.equal(attempt.promptVersion, 'conversation-v1');
   assert.ok(attempt.assistantMessageId);
+  assert.equal(
+    await db.job.count({
+      where: {
+        userId: b.auth.userId,
+        type: 'REINDEX_SEARCH_DOCUMENT',
+        sourceMessageId: attempt.assistantMessageId,
+      },
+    }),
+    1,
+  );
   const history = await core.listMessages(b.auth, c.id, {});
   assert.deepEqual(
     history.data.map((v) => v.role),

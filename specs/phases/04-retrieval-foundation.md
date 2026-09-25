@@ -1,6 +1,7 @@
 # Phase 4 — Retrieval Foundation
 
-**Status:** Ready for Codex implementation planning  
+**Status:** Implemented and validated; see the [implementation amendment](../decisions/phase-4-implementation-amendment.md).
+
 **Depends on:** Phase 3 complete, committed, clean working tree
 
 ## Read Before Implementation

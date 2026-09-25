@@ -2,7 +2,7 @@
 
 A personal AI Life Operating System developed through Specification-Driven Development.
 
-**Current scope: Phase 2 — AI Conversation.** Google login, account/profile, owner-scoped conversation history and streamed OpenAI responses. See [Phase 2 operation and contracts](docs/phase-2.md) and [identity/session setup](docs/phase-1.md). Memory, retrieval and later-phase features are not implemented.
+**Current scope: Phase 4 — Retrieval Foundation.** Google login/profile, streaming Chat, Memory management/extraction, and owner-scoped derived indexing/internal retrieval. See [Phase 4 operations](docs/phase-4.md), [Memory operations](docs/phase-3.md), [Chat](docs/phase-2.md), and [identity/session setup](docs/phase-1.md). Chat RAG, Sources, and a global Search UI are not implemented.
 
 ## Authority
 

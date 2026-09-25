@@ -14,6 +14,8 @@ export default [
       '**/coverage/**',
       'apps/api/src/generated/**',
       '**/next-env.d.ts',
+      'output/playwright/**',
+      '.playwright-cli/**',
     ],
   },
   js.configs.recommended,
