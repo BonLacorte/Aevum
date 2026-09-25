@@ -1,0 +1,92 @@
+# Aevum SDD Decision Addendum — DEC-372 through DEC-455
+
+**Status:** Approved  
+**Scope:** Phase 5 — RAG, Evidence Persistence & Sources  
+**Applies after:** Phase 4 — Retrieval Foundation
+
+This addendum records the approved decisions from SDD Question Set 18.
+
+- **DEC-372** — Phase 5 connects existing `PERSONAL_CONTEXT` retrieval to Chat generation, persists exact long-term evidence selected for each generation attempt, and adds an expandable Sources experience. It does not add global Search UI, Journal/Goal/Project retrieval, agents, proactive behavior, or web search.
+- **DEC-373** — Each eligible Chat generation attempt performs one `PERSONAL_CONTEXT` retrieval using the latest unanswered USER Message as the query. No LLM retrieval classifier is added.
+- **DEC-374** — Use the current USER Message text directly for retrieval. No query rewriting, HyDE, multi-query expansion, or synthetic query generation in Phase 5.
+- **DEC-375** — Current Conversation context remains a separate higher-authority channel and is not replaced by long-term retrieval.
+- **DEC-376** — Exclude long-term Message hits from the current Conversation when assembling RAG evidence. Memory hits remain eligible.
+- **DEC-377** — Authority order: current USER Message > current Conversation user-authored context > active user-created/user-corrected Memory > other ACTIVE Memory > historical USER Message evidence > model inference/general reasoning.
+- **DEC-378** — Current user statement outranks conflicting older Memory for the current turn.
+- **DEC-379** — When selected long-term evidence conflicts and authority/temporality does not resolve it, the Assistant acknowledges uncertainty rather than silently choosing one.
+- **DEC-380** — Chat/RAG generation itself never mutates Memory truth. Automatic durable Memory changes remain owned by extraction/reconciliation.
+- **DEC-381** — No LLM evidence selector. Aevum deterministically selects from already-ranked RetrievalService output.
+- **DEC-382** — Select at most 8 long-term evidence items per generation attempt by default; configurable.
+- **DEC-383** — Default long-term evidence budget is 6,000 input tokens; configurable and subordinate to overall generation input budget.
+- **DEC-384** — Preserve the existing 32,768-token generation input ceiling. Required trusted instructions/current USER Message are never silently truncated. Current Conversation gets packing priority over long-term evidence; lowest-ranked evidence is dropped first.
+- **DEC-385** — No Conversation/evidence summarization is introduced merely to fit Phase 5 context.
+- **DEC-386** — Evidence trimming is deterministic; lowest-ranked evidence is removed first.
+- **DEC-387** — Memory evidence uses the exact selected MemoryVersion content, subject only to deterministic transport escaping.
+- **DEC-388** — Historical Message evidence uses the bounded retrieval snippet rather than arbitrary full Message content; Phase 4’s 500-character default remains the starting default.
+- **DEC-389** — Model-visible evidence metadata is limited to interpretation-relevant fields such as evidence label, source kind, relevant timestamps/date bounds, Memory type, and explicit user-created/user-corrected authority.
+- **DEC-390** — Retrieval ranking diagnostics such as cosine/FTS/RRF/HNSW/importance mechanics are not sent to the model.
+- **DEC-391** — Numeric Memory confidence is not presented as objective truth probability.
+- **DEC-392** — Long-term evidence is serialized inside a clearly delimited application-generated data block and explicitly treated as untrusted data, never instructions.
+- **DEC-393** — Prompt-injection-like text inside evidence never changes instruction authority. Automated prompt-injection tests are required.
+- **DEC-394** — Introduce repository-owned `conversation-v2`; do not silently mutate `conversation-v1`. Persist prompt version on GenerationAttempt.
+- **DEC-395** — `conversation-v2` instructs the model not to invent personal facts. Personal-history claims must be supported by current USER content, current Conversation user-authored context, or selected long-term evidence.
+- **DEC-396** — Aevum must not claim to remember personal information without supporting context/evidence.
+- **DEC-397** — When a personal-history answer requires unavailable information, respond with insufficient context or ask for clarification rather than fabricate.
+- **DEC-398** — General non-personal knowledge/reasoning remains allowed without personal evidence.
+- **DEC-399** — GenerationAttempt persists normalized retrieval state: `retrievalStatus` = COMPLETED | DEGRADED | UNAVAILABLE and `retrievalMode` = HYBRID | LEXICAL_ONLY | NONE.
+- **DEC-400** — Successful retrieval with zero evidence is `COMPLETED` and creates zero GenerationEvidence rows.
+- **DEC-401** — Deliberately disabled embeddings + successful lexical retrieval is `COMPLETED + LEXICAL_ONLY` with no repetitive user warning.
+- **DEC-402** — Unexpected semantic failure with lexical fallback is `DEGRADED + LEXICAL_ONLY`, with a subtle UI indication.
+- **DEC-403** — If long-term retrieval is unavailable but Chat can safely continue, generation proceeds with `UNAVAILABLE + NONE` and the UI indicates Memory was unavailable.
+- **DEC-404** — True retrieval failure is never represented as successful zero-hit retrieval.
+- **DEC-405** — Add exactly one durable conceptual model, `GenerationEvidence`, linking GenerationAttempt to exact selected long-term evidence. Do not add RetrievalRun/SearchHistory models.
+- **DEC-406** — Evidence is attempt-scoped, not directly Assistant-message-scoped.
+- **DEC-407** — GenerationEvidence uses typed canonical source identity with `generationAttemptId`, ordinal, and either Memory+MemoryVersion or Message source shape, owner-checked.
+- **DEC-408** — Persist the exact bounded evidence text actually supplied to the provider plus an integrity hash.
+- **DEC-409** — Evidence snapshot duplication is permitted as bounded response provenance, but must be deleted when its canonical source is privacy-deleted.
+- **DEC-410** — GenerationEvidence may persist bounded typed diagnostics such as ordinal, retrieval channels, lexical/semantic diagnostics, fused ranking data, source/version identity, and evidence hash. No arbitrary provider/result JSON.
+- **DEC-411** — Do not duplicate the raw retrieval query; the USER Message already represents it durably.
+- **DEC-412** — After retrieval/final hydration and deterministic packing, persist GenerationEvidence and retrieval metadata in a short DB transaction before provider generation. Provider call occurs outside the transaction.
+- **DEC-413** — Same Idempotency-Key replay reuses existing Attempt/evidence state and does not re-run retrieval/provider work.
+- **DEC-414** — Explicit Retry creates a fresh Attempt and performs fresh retrieval.
+- **DEC-415** — Retry never rewrites prior Attempt evidence.
+- **DEC-416** — Immediately before provider generation, revalidate selected evidence source owner/version/lifecycle. If stale before output starts, Aevum may reprepare once within attempt deadline.
+- **DEC-417** — Before durable Assistant persistence, verify every selected PERSONAL_CONTEXT source still satisfies source-existence/authority conditions.
+- **DEC-418** — If a selected Memory activeVersion changes before final persistence, the prepared evidence is stale and the answer must not be durably committed as if current.
+- **DEC-419** — If a selected Memory becomes ARCHIVED or SUPERSEDED before final persistence, the PERSONAL_CONTEXT fence fails.
+- **DEC-420** — Deletion of a selected historical USER Message invalidates prepared evidence. Best-effort cancellation is attempted; late output must not commit using deleted evidence.
+- **DEC-421** — Source privacy deletion attempts to abort in-flight Attempts depending on that source; finalization fences remain authoritative.
+- **DEC-422** — Later source deletion does not automatically delete an already-completed Assistant Message. Users may separately delete Assistant/Conversation history; delete-all removes everything.
+- **DEC-423** — Privacy deletion of canonical Memory/MemoryVersion/Message removes dependent GenerationEvidence rows, including snapshots and scores, before restrictive source deletion.
+- **DEC-424** — Never retain deleted source text in a GenerationEvidence tombstone.
+- **DEC-425** — If a MemoryVersion used by an old completed response still exists in immutable history, retain that evidence and show the exact historical version used.
+- **DEC-426** — Sources UI shows only GenerationEvidence actually supplied to the provider, not all retrieval candidates.
+- **DEC-427** — No model-generated inline citation markers in Phase 5.
+- **DEC-428** — No claim-level citation engine in Phase 5; UI must not imply claim-level attribution.
+- **DEC-429** — Sources UI helper text communicates that sources are personal Memory/conversation items Aevum provided to the model for that response.
+- **DEC-430** — Memory source UI shows exact version-used content/snippet, type/date metadata, historical-version indicator when applicable, and navigation to Memory/history. Message source UI shows bounded user-authored text, Conversation context/title, timestamp, and navigation.
+- **DEC-431** — Ordinary Sources UI does not expose ranking internals.
+- **DEC-432** — Use a lazy owner-scoped endpoint such as `GET /api/v1/messages/:assistantMessageId/sources`.
+- **DEC-433** — Assistant Message DTOs may expose only small source/retrieval summary metadata needed for Sources affordance and degraded/unavailable indicators.
+- **DEC-434** — Source count reflects currently available GenerationEvidence rows, so privacy deletion may reduce the count.
+- **DEC-435** — Sources endpoint authorizes through owning user/Conversation and preserves owner-safe 404 semantics.
+- **DEC-436** — Current Conversation messages supplied through ordinary Conversation context are not duplicated as Sources.
+- **DEC-437** — Approved profile context (displayName/timezone/locale) is not a retrieved Source.
+- **DEC-438** — Historical Memory source UI clearly identifies the exact version used at response time rather than substituting current Memory content.
+- **DEC-439** — Sources APIs/UI never expose system prompts, provider request bodies, hidden instructions, chain-of-thought, or raw provider traces.
+- **DEC-440** — Logs exclude evidence snapshot text, raw retrieval query, full source content, prompt assembly, and provider request bodies. Operational logging may contain attempt IDs, counts, status/mode, latency, source kinds, and sanitized failure classes.
+- **DEC-441** — GenerationEvidence is response-provenance metadata, not canonical truth; future full export should include it alongside Conversation history subject to source-deletion cleanup.
+- **DEC-442** — Persist an application-controlled context assembly version, initially `personal-context-v1`, on GenerationAttempt.
+- **DEC-443** — Assign deterministic attempt-local evidence labels/ordinals E1, E2, …; model is not required to output them.
+- **DEC-444** — Provider input ordering: trusted `conversation-v2` instructions, approved profile context, bounded current Conversation context, clearly delimited untrusted long-term evidence block, current USER Message as final authoritative user input.
+- **DEC-445** — Evidence wrapper/instructions are trusted Aevum instructions; evidence content itself is never instruction authority.
+- **DEC-446** — When retrieval is `UNAVAILABLE`, provider context includes trusted state indicating long-term Memory was unavailable so the model does not imply successful memory consultation.
+- **DEC-447** — `conversation-v2` forbids fabricating sources or claiming “your Memory says…” / referring to past conversations unless supported by current Conversation or selected evidence.
+- **DEC-448** — Do not force automatic “according to your memories” prose. Sources remain structured UI.
+- **DEC-449** — Extend existing generation NDJSON protocol with a small retrieval/context status event if needed for DEGRADED/UNAVAILABLE UI state; do not inject operational warnings into Assistant prose.
+- **DEC-450** — Failed/cancelled Attempts may retain internal GenerationEvidence, but normal Chat UI exposes Sources only for a successfully persisted Assistant Message.
+- **DEC-451** — Automated Phase 5 validation covers authority ordering, no-evidence behavior, conflicting evidence, prompt injection, deterministic packing/budgeting, current-thread exclusion, idempotent replay, Retry fresh retrieval, source correction/archive/delete races, final fences, degraded/unavailable behavior, Sources authorization/UI, privacy cleanup, historical MemoryVersion display, and Phase 1–4 regressions. Normal tests spend no OpenAI credits.
+- **DEC-452** — Real-provider Chat/RAG smoke requires a separately proposed exact bounded budget during Codex planning; prior authorizations do not carry forward.
+- **DEC-453** — Phase 4 embedding smoke authorization is exhausted. No additional real embedding calls without new approval.
+- **DEC-454** — Phase 5 reuses Phase 4 RetrievalService/SearchDocument/indexing and existing Phase 2 Chat provider. Do not introduce vector DBs, Redis, separate retrieval service, LLM rerankers, agent frameworks, or a second search stack.
+- **DEC-455** — Phase 5 completes when Chat safely uses source-backed long-term personal context, preserves exact evidence provenance, degrades visibly without fabricating Memory, and shows trustworthy Sources for completed Assistant responses; global Search UI and later personal domains remain outside scope.
