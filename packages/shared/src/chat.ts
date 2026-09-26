@@ -6,6 +6,9 @@ export interface ConversationSummary {
   lastActivityAt: string;
 }
 export interface ChatMessage {
+  sourceCount?: number;
+  retrievalStatus?: RetrievalStatus | null;
+  retrievalMode?: RetrievalMode | null;
   memoryProcessing?: import('./memory').MemoryProcessing | null;
   id: string;
   conversationId: string;
@@ -38,6 +41,7 @@ export interface ChatGenerationState {
 export type ChatGenerationEvent = {
   type:
     | 'started'
+    | 'context'
     | 'text_delta'
     | 'completed'
     | 'failed'
@@ -51,4 +55,28 @@ export type ChatGenerationEvent = {
   text?: string;
   code?: string;
   retryable?: boolean;
+  retrievalStatus?: RetrievalStatus;
+  retrievalMode?: RetrievalMode;
+  preparedEvidenceCount?: number;
 };
+export type RetrievalStatus = 'COMPLETED' | 'DEGRADED' | 'UNAVAILABLE';
+export type RetrievalMode = 'HYBRID' | 'LEXICAL_ONLY' | 'NONE';
+export interface ResponseSource {
+  label: string;
+  kind: 'MEMORY' | 'MESSAGE';
+  text: string;
+  createdAt: string;
+  memoryId: string | null;
+  memoryVersionId: string | null;
+  memoryVersion: number | null;
+  memoryType: string | null;
+  historical: boolean;
+  validFrom: string | null;
+  validUntil: string | null;
+  messageId: string | null;
+  conversationId: string | null;
+  conversationTitle: string | null;
+}
+export interface SourcesResponse {
+  data: ResponseSource[];
+}

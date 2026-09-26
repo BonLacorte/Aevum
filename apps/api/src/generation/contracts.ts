@@ -30,6 +30,7 @@ export class GenerationStateResponse {
 export type GenerationEvent = {
   type:
     | 'started'
+    | 'context'
     | 'text_delta'
     | 'completed'
     | 'failed'
@@ -43,11 +44,15 @@ export type GenerationEvent = {
   text?: string;
   code?: string;
   retryable?: boolean;
+  retrievalStatus?: 'COMPLETED' | 'DEGRADED' | 'UNAVAILABLE';
+  retrievalMode?: 'HYBRID' | 'LEXICAL_ONLY' | 'NONE';
+  preparedEvidenceCount?: number;
 };
 export class GenerationEventDto {
   @ApiProperty({
     enum: [
       'started',
+      'context',
       'text_delta',
       'completed',
       'failed',
@@ -65,4 +70,16 @@ export class GenerationEventDto {
   @ApiPropertyOptional({ type: String }) text?: string;
   @ApiPropertyOptional({ type: String }) code?: string;
   @ApiPropertyOptional({ type: Boolean }) retryable?: boolean;
+  @ApiPropertyOptional({ enum: ['COMPLETED', 'DEGRADED', 'UNAVAILABLE'] })
+  retrievalStatus?: string;
+  @ApiPropertyOptional({ enum: ['HYBRID', 'LEXICAL_ONLY', 'NONE'] })
+  retrievalMode?: string;
+  @ApiPropertyOptional({
+    type: Number,
+    minimum: 0,
+    maximum: 50,
+    description:
+      'Preparation-time count; durable Sources count may later decrease.',
+  })
+  preparedEvidenceCount?: number;
 }

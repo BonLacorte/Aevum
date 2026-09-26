@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   Headers,
   HttpCode,
   Inject,
@@ -35,6 +36,7 @@ import {
   PageQuery,
   ProfilePatch,
   UserResponse,
+  SourcesResponseDto,
 } from './contracts';
 import { CoreService } from './core.service';
 
@@ -170,6 +172,15 @@ export class ConversationController {
 @Controller('messages')
 export class MessageController {
   constructor(@Inject(CoreService) private readonly core: CoreService) {}
+  @Get(':messageId/sources')
+  @Header('Cache-Control', 'no-store')
+  @ApiOkResponse({ type: SourcesResponseDto })
+  sources(
+    @Req() req: AuthenticatedRequest,
+    @Param('messageId', new UuidPipe()) id: string,
+  ) {
+    return this.core.sources(req.auth, id);
+  }
   @Delete(':messageId')
   @HttpCode(204)
   @ApiNoContentResponse()

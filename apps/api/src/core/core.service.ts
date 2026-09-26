@@ -1,4 +1,5 @@
 import { enqueueReindex } from '../search/scheduling';
+import { removeEvidence } from '../generation/evidence';
 import { Inject, Injectable } from '@nestjs/common';
 import type { AuthContext } from '../auth/auth-context';
 import { validLocale, validTimezone } from '../auth/session.service';
@@ -220,6 +221,9 @@ export class CoreService {
         sources.map((s) => s.id),
         this.receipts,
       );
+      await removeEvidence(tx, auth.userId, {
+        attempt: { conversationId: id },
+      });
       await tx.generationAttempt.deleteMany({
         where: { userId: auth.userId, conversationId: id },
       });
@@ -266,6 +270,19 @@ export class CoreService {
     userId: string,
     messages: Parameters<typeof messageResponse>[0][],
   ) {
+    const attempts = await this.prisma.generationAttempt.findMany({
+      where: {
+        userId,
+        assistantMessageId: { in: messages.map((m) => m.id) },
+        status: 'COMPLETED',
+      },
+      select: {
+        assistantMessageId: true,
+        retrievalStatus: true,
+        retrievalMode: true,
+        _count: { select: { evidence: true } },
+      },
+    });
     const jobs = await this.prisma.job.findMany({
       where: {
         userId,
@@ -276,6 +293,14 @@ export class CoreService {
     });
     return messages.map((m) => ({
       ...messageResponse(m),
+      ...(() => {
+        const a = attempts.find((a) => a.assistantMessageId === m.id);
+        return {
+          sourceCount: a?._count.evidence ?? 0,
+          retrievalStatus: a?.retrievalStatus ?? null,
+          retrievalMode: a?.retrievalMode ?? null,
+        };
+      })(),
       memoryProcessing: processingView(
         jobs.find((j) => j.sourceMessageId === m.id) ?? null,
         this.memoryEnv.retryCooldownMs,
@@ -361,9 +386,76 @@ export class CoreService {
       });
       await tx.generationAttempt.updateMany({
         where: { userId: auth.userId, assistantMessageId: id },
-        data: { assistantMessageId: null },
+        data: {
+          assistantMessageId: null,
+          contextAssemblyVersion: null,
+          contextPreparedAt: null,
+          preparedEvidenceCount: null,
+          retrievalStatus: null,
+          retrievalMode: null,
+          retrievalReason: null,
+        },
       });
       await tx.message.delete({ where: { id } });
     });
+  }
+  async sources(auth: AuthContext, id: string) {
+    try {
+      return await this.uow.run(auth, async (tx) => {
+        const message = await tx.message.findFirst({
+          where: {
+            id,
+            userId: auth.userId,
+            role: 'ASSISTANT',
+            conversation: { userId: auth.userId },
+          },
+        });
+        if (!message) throw notFound();
+        const rows = await tx.generationEvidence.findMany({
+          where: {
+            userId: auth.userId,
+            attempt: {
+              assistantMessageId: id,
+              status: 'COMPLETED',
+              userId: auth.userId,
+            },
+          },
+          orderBy: { ordinal: 'asc' },
+          include: {
+            memory: true,
+            memoryVersion: true,
+            message: { include: { conversation: true } },
+          },
+        });
+        return {
+          data: rows.map((r) => ({
+            label: r.evidenceLabel,
+            kind: r.memoryId ? ('MEMORY' as const) : ('MESSAGE' as const),
+            text: r.evidenceText,
+            createdAt: r.sourceCreatedAt.toISOString(),
+            memoryId: r.memoryId,
+            memoryVersionId: r.memoryVersionId,
+            memoryVersion: r.memoryVersion?.version ?? null,
+            memoryType: r.memoryVersion?.type ?? null,
+            historical:
+              !!r.memory && r.memory.activeVersionId !== r.memoryVersionId,
+            validFrom:
+              r.memoryVersion?.validFrom?.toISOString().slice(0, 10) ?? null,
+            validUntil:
+              r.memoryVersion?.validUntil?.toISOString().slice(0, 10) ?? null,
+            messageId: r.messageId,
+            conversationId: r.message?.conversationId ?? null,
+            conversationTitle: r.message?.conversation.title ?? null,
+          })),
+        };
+      });
+    } catch (e) {
+      if (e instanceof Problem) throw e;
+      throw new Problem(
+        503,
+        'SOURCES_UNAVAILABLE',
+        'Sources are temporarily unavailable.',
+      );
+    }
   }
 }

@@ -25,6 +25,7 @@ import type { GenerationEvent } from '../../src/generation/contracts';
 import type { AuthContext } from '../../src/auth/auth-context';
 import { FakeAIProvider, barrier } from '../fake-ai-provider';
 import { Problem } from '../../src/http/problem';
+import { EvidenceService } from '../../src/generation/evidence';
 
 const env = readEnvironment({
   ...process.env,
@@ -168,14 +169,14 @@ test('NDJSON success persists exactly one Assistant, usage/prompt version; same-
   const stream = events(response.text);
   assert.deepEqual(
     stream.map((e) => e.type),
-    ['started', 'text_delta', 'completed'],
+    ['started', 'context', 'text_delta', 'completed'],
   );
   const attempt = await db.generationAttempt.findUniqueOrThrow({
     where: { id: stream[0]!.generationAttemptId },
   });
   assert.equal(attempt.status, 'COMPLETED');
   assert.equal(attempt.totalTokens, 30);
-  assert.equal(attempt.promptVersion, 'conversation-v1');
+  assert.equal(attempt.promptVersion, 'conversation-v2');
   assert.ok(attempt.assistantMessageId);
   assert.equal(
     await db.job.count({
@@ -424,8 +425,10 @@ test('confirmed persistence failure and ambiguous commit use distinct terminal e
   const admission = await service.admit(b.auth, c.id, m.id, randomUUID());
   const uow = app.get(UnitOfWork);
   const original = uow.run.bind(uow);
-  uow.run = async () => {
-    throw new Error('fixture failed transaction');
+  const failPersist = () => {
+    uow.run = async () => {
+      throw new Error('fixture failed transaction');
+    };
   };
   try {
     const emitted: GenerationEvent[] = [];
@@ -436,6 +439,7 @@ test('confirmed persistence failure and ambiguous commit use distinct terminal e
       new AbortController().signal,
       async (e) => {
         emitted.push(e);
+        if (e.type === 'text_delta') failPersist();
       },
     );
     assert.equal(emitted.at(-1)!.type, 'generated_but_not_saved');
@@ -450,11 +454,13 @@ test('confirmed persistence failure and ambiguous commit use distinct terminal e
   }
   const next = await service.admit(b.auth, c.id, m.id, randomUUID());
   const retryOriginal = uow.retry.bind(uow);
-  uow.run = async () => {
-    throw new Error('fixture lost connection');
-  };
-  uow.retry = async () => {
-    throw new Error('fixture cannot confirm');
+  const failUnknown = () => {
+    uow.run = async () => {
+      throw new Error('fixture lost connection');
+    };
+    uow.retry = async () => {
+      throw new Error('fixture cannot confirm');
+    };
   };
   try {
     const emitted: GenerationEvent[] = [];
@@ -465,6 +471,7 @@ test('confirmed persistence failure and ambiguous commit use distinct terminal e
       new AbortController().signal,
       async (e) => {
         emitted.push(e);
+        if (e.type === 'text_delta') failUnknown();
       },
     );
     assert.equal(emitted.at(-1)!.type, 'save_status_unconfirmed');
@@ -545,6 +552,7 @@ test('first-text and overall deadlines terminate without saving partial output; 
       env,
       fake,
       runtime,
+      app.get(EvidenceService),
     );
     fake.scripts = [
       [...(overall ? [{ text: 'Partial' }] : []), { wait: never.promise }],
@@ -558,11 +566,14 @@ test('first-text and overall deadlines terminate without saving partial output; 
       new AbortController().signal,
       async (e) => {
         emitted.push(e);
-        if (e.type === (overall ? 'text_delta' : 'started')) waiting.release();
+        if (e.type === (overall ? 'text_delta' : 'context')) waiting.release();
       },
     );
     await waiting.promise;
-    timers[overall ? 1 : 0]!();
+    // Provider clocks start only after context preparation/fencing.
+    while (timers.length < 4)
+      await new Promise((resolve) => setTimeout(resolve, 1));
+    timers[overall ? 3 : 2]!();
     await running;
     never.release();
     assert.equal(
@@ -599,7 +610,7 @@ test('lost commit acknowledgement reconciles exactly one Assistant; revoked sess
   let lost = false;
   uow.run = async (auth, work, options) => {
     const value = await original(auth, work, options);
-    if (!lost && options?.maxAttempts === 1) {
+    if (!lost && options?.maxAttempts === 1 && fake.calls.length > 0) {
       lost = true;
       throw new Error('fixture lost commit acknowledgement');
     }
@@ -806,6 +817,45 @@ test('startup recovery winning during final persistence rolls back the late Assi
         .nextMessageSequence,
       2n,
     );
+  } finally {
+    uow.run = original;
+  }
+});
+
+test('Sources endpoint is owner-safe, no-store, lazy, legacy-compatible and sanitizes persistence failures', async () => {
+  const b = await browser(),
+    other = await browser();
+  const { c, m } = await source(b);
+  const response = await post(b, c.id, m.id).expect(200);
+  const id = events(response.text).at(-1)!.assistantMessageId!;
+  const path = `/api/v1/messages/${id}/sources`;
+  await request(server).get(path).expect(401);
+  await request(server).get(path).set('Cookie', other.cookie).expect(404);
+  await request(server)
+    .get('/api/v1/messages/not-a-uuid/sources')
+    .set('Cookie', b.cookie)
+    .expect(422);
+  await request(server)
+    .get(`/api/v1/messages/${m.id}/sources`)
+    .set('Cookie', b.cookie)
+    .expect(404);
+  const empty = await request(server)
+    .get(path)
+    .set('Cookie', b.cookie)
+    .expect(200)
+    .expect('Cache-Control', 'no-store');
+  assert.deepEqual(empty.body, { data: [] });
+  const uow = app.get(UnitOfWork),
+    original = uow.run.bind(uow);
+  uow.run = async () => {
+    throw new Error('private persistence detail');
+  };
+  try {
+    const failed = await request(server)
+      .get(path)
+      .set('Cookie', b.cookie)
+      .expect(503);
+    assert.ok(!failed.text.includes('private persistence detail'));
   } finally {
     uow.run = original;
   }

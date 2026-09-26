@@ -3,6 +3,7 @@
 **Status:** Approved for Phase 5
 
 For every eligible generation attempt:
+
 - use latest unanswered USER Message as the `PERSONAL_CONTEXT` query;
 - do not use an LLM classifier;
 - do not rewrite/expand the query.
@@ -30,6 +31,7 @@ model inference/general reasoning
 No LLM evidence selector.
 
 Defaults:
+
 - max 8 evidence items;
 - 6000-token long-term evidence budget;
 - overall generation input ceiling remains 32768.
@@ -49,6 +51,7 @@ Prompt-injection-like evidence is data only.
 ## Versioning
 
 Use:
+
 - `conversation-v2`
 - `personal-context-v1`
 
@@ -67,3 +70,5 @@ current USER Message
 The current USER Message remains the final authoritative user input.
 
 `conversation-v2` must prohibit invented personal facts, fake remembering, fabricated sources, and unsupported references to past conversations. General non-personal knowledge remains allowed.
+
+The approved [Phase 5 implementation amendment](../decisions/phase-5-implementation-amendment.md) controls exact evidence bytes/hash/serialization, storage bounds, preparation deadlines, original-manifest fences, privacy cleanup, retrieval states and validation/smoke limits.

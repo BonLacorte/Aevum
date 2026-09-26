@@ -6,6 +6,7 @@ import {
 import { contentHash, dateBounds, normalized, type Candidate } from './domain';
 import { enqueueReindex, removeMemoryIndex } from '../search/scheduling';
 import { IdempotencyService } from '../core/idempotency.service';
+import { removeEvidence } from '../generation/evidence';
 
 export type Tx = Prisma.TransactionClient;
 export async function databaseNow(tx: Tx): Promise<Date> {
@@ -100,6 +101,7 @@ export async function removeMemory(
   receipts: IdempotencyService,
 ) {
   await removeMemoryIndex(tx, userId, id);
+  await removeEvidence(tx, userId, { memoryId: id });
   await receipts.retire(tx, userId, { memoryId: id });
   await tx.memory.updateMany({
     where: { userId, supersededByMemoryId: id },
@@ -119,6 +121,12 @@ export async function deleteSourceMemories(
   receipts: IdempotencyService,
 ) {
   if (!messageIds.length) return;
+  await removeEvidence(tx, userId, {
+    OR: [
+      { messageId: { in: messageIds } },
+      { attempt: { assistantMessageId: { in: messageIds } } },
+    ],
+  });
   const affected = await tx.memoryVersion.findMany({
     where: { userId, provenance: { some: { messageId: { in: messageIds } } } },
     select: { memoryId: true },
@@ -153,6 +161,7 @@ export async function deleteSourceMemories(
           await enqueueReindex(tx, userId, { memoryId: id });
         }
         await receipts.retire(tx, userId, { memoryVersionId: v.id });
+        await removeEvidence(tx, userId, { memoryVersionId: v.id });
         await tx.memoryVersion.delete({ where: { id: v.id } });
       }
       await tx.memory.update({

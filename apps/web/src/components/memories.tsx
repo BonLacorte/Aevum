@@ -17,6 +17,7 @@ import type {
 import { ApiError, json, mutate } from '../lib/chat-api';
 import { Account } from './account';
 import { Markdown } from './markdown';
+import { locateSource } from '../lib/locate-source';
 const types: MemoryType[] = [
   'FACT',
   'PREFERENCE',
@@ -89,6 +90,49 @@ export function Memories() {
   useEffect(() => {
     if (confirm) dialog.current?.showModal();
   }, [confirm]);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get('memory'),
+      version = params.get('version');
+    if (!id || !/^[0-9a-f-]{36}$/i.test(id)) return;
+    const controller = new AbortController();
+    const epoch = ++requestEpoch.current;
+    void (async () => {
+      const m = await json<MemoryView>(`/memories/${id}`, controller.signal);
+      const h =
+        version && /^[0-9a-f-]{36}$/i.test(version)
+          ? await locateSource<MemoryVersionView>(
+              `/memories/${id}/versions`,
+              version,
+              controller.signal,
+            )
+          : await json<Page<MemoryVersionView>>(
+              `/memories/${id}/versions`,
+              controller.signal,
+            );
+      if (controller.signal.aborted || epoch !== requestEpoch.current) return;
+      setSelected(m);
+      setImportance(String(m.userImportance ?? ''));
+      setHistory(h.data);
+      setHistoryCursor(h.page.nextCursor);
+      if (version && !h.data.some((v) => v.id === version))
+        setNotice(
+          h.page.nextCursor
+            ? 'Version not found in the first 2,000 versions. Load more history to continue.'
+            : 'This historical version is no longer available.',
+        );
+    })().catch((e) => {
+      if (!controller.signal.aborted) fail(e);
+    });
+    return () => controller.abort();
+  }, [fail]);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('memory') !== selected?.id) return;
+    const version = params.get('version');
+    if (version && history.some((v) => v.id === version))
+      document.getElementById(`version-${version}`)?.focus();
+  }, [history, selected?.id]);
   async function select(id: string) {
     const epoch = ++requestEpoch.current;
     setNotice('');
@@ -427,7 +471,12 @@ export function Memories() {
                 are never reused.
               </p>
               {history.map((v) => (
-                <article className="memory-history" key={v.id}>
+                <article
+                  className="memory-history"
+                  key={v.id}
+                  id={`version-${v.id}`}
+                  tabIndex={-1}
+                >
                   <h4>
                     Version {v.version} · {v.type}
                   </h4>

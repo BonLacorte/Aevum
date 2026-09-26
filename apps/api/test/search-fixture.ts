@@ -3,7 +3,12 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { Test } from '@nestjs/testing';
 import { AppModule } from '../src/app.module';
-import { ENVIRONMENT, readEnvironment } from '../src/config/environment';
+import {
+  ENVIRONMENT,
+  readEnvironment,
+  type Environment,
+} from '../src/config/environment';
+import { configureApp } from '../src/configure-app';
 import {
   SEARCH_ENV,
   readSearchEnvironment,
@@ -23,17 +28,24 @@ import { CoreService } from '../src/core/core.service';
 import { MemoryService } from '../src/memory/memory.service';
 import { FakeEmbeddingProvider } from './fake-embedding-provider';
 import type { AuthContext } from '../src/auth/auth-context';
+import { AI_PROVIDER, type AIProvider } from '../src/generation/ai-provider';
+import { FakeAIProvider } from './fake-ai-provider';
 
 export async function searchFixture(
   override: Partial<SearchEnvironment> = {},
   provider: EmbeddingProvider = new FakeEmbeddingProvider(),
+  chatProvider: AIProvider = new FakeAIProvider(),
+  settings: Partial<Environment> = {},
 ) {
-  const environment = readEnvironment({
-    ...process.env,
-    NODE_ENV: 'test',
-    OPENAI_API_KEY: '',
-    AUTH_SECRET: 'ab'.repeat(32),
-  });
+  const environment = {
+    ...readEnvironment({
+      ...process.env,
+      NODE_ENV: 'test',
+      OPENAI_API_KEY: '',
+      AUTH_SECRET: 'ab'.repeat(32),
+    }),
+    ...settings,
+  };
   assert.match(new URL(environment.databaseUrl).pathname, /_test$/);
   const env = {
     ...readSearchEnvironment({ NODE_ENV: 'test' }),
@@ -49,8 +61,11 @@ export async function searchFixture(
     .useValue(env)
     .overrideProvider(EMBEDDING_PROVIDER)
     .useValue(provider)
+    .overrideProvider(AI_PROVIDER)
+    .useValue(chatProvider)
     .compile();
   const app = mod.createNestApplication({ logger: false });
+  configureApp(app, environment);
   await app.init();
   const db = app.get(PrismaService),
     uow = app.get(UnitOfWork),

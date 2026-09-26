@@ -1,5 +1,11 @@
 import { enqueueReindex } from '../search/scheduling';
 import {
+  EvidenceService,
+  watchEvidence,
+  type PreparedContext,
+} from './evidence';
+import { RAG_INSTRUCTIONS, RAG_PROMPT_VERSION } from './personal-context';
+import {
   Inject,
   Injectable,
   Logger,
@@ -19,12 +25,7 @@ import {
   type ConversationRequest,
   type ProviderResult,
 } from './ai-provider';
-import {
-  buildContext,
-  PROMPT_VERSION,
-  tokenCounter,
-  type PromptMessage,
-} from './context';
+import { buildContext, tokenCounter, type PromptMessage } from './context';
 import { assertNoActiveGeneration, expireAttempts } from './generation-state';
 import type {
   AttemptSummary,
@@ -89,6 +90,7 @@ export class GenerationService implements OnApplicationBootstrap {
     @Inject(ENVIRONMENT) private readonly env: Environment,
     @Inject(AI_PROVIDER) private readonly provider: AIProvider,
     @Inject(AI_RUNTIME) private readonly runtime: GenerationRuntime,
+    @Inject(EvidenceService) private readonly evidence: EvidenceService,
   ) {}
 
   onApplicationBootstrap() {
@@ -292,8 +294,9 @@ export class GenerationService implements OnApplicationBootstrap {
             profile,
             source,
             history,
-            this.env.aiInputTokens,
+            this.env.aiInputTokens - 512,
             this.env.aiModel,
+            RAG_INSTRUCTIONS,
           );
           request = {
             instructions: context.instructions,
@@ -309,7 +312,7 @@ export class GenerationService implements OnApplicationBootstrap {
               userMessageId,
               provider: 'openai',
               model: this.env.aiModel,
-              promptVersion: PROMPT_VERSION,
+              promptVersion: RAG_PROMPT_VERSION,
               startedAt: now,
               deadlineAt: new Date(now.getTime() + this.env.aiDeadlineMs),
             },
@@ -397,6 +400,7 @@ export class GenerationService implements OnApplicationBootstrap {
     result: ProviderResult,
     signal: AbortSignal,
     requestId: string,
+    prepared: PreparedContext,
   ): Promise<GenerationEvent> {
     const end = Math.min(
       attempt.deadlineAt.getTime(),
@@ -415,6 +419,29 @@ export class GenerationService implements OnApplicationBootstrap {
               where: { id: attempt.id, userId: auth.userId },
             });
             if (!current) return null;
+            if (
+              current.status !== 'COMPLETED' &&
+              !(await this.evidence.fence(
+                tx,
+                auth.userId,
+                attempt.id,
+                prepared.manifest,
+              ))
+            ) {
+              await tx.generationAttempt.update({
+                where: { id: current.id },
+                data: {
+                  status: 'FAILED',
+                  failureCode: 'AI_CONTEXT_CHANGED',
+                  completedAt: new Date(),
+                },
+              });
+              return {
+                ...current,
+                status: 'FAILED' as const,
+                failureCode: 'AI_CONTEXT_CHANGED',
+              };
+            }
             if (current.status !== 'GENERATING') return current;
             if (
               signal.aborted ||
@@ -501,6 +528,13 @@ export class GenerationService implements OnApplicationBootstrap {
             requestId,
             generationAttemptId: attempt.id,
           };
+        if (saved.failureCode === 'AI_CONTEXT_CHANGED')
+          return {
+            type: 'generated_but_not_saved',
+            requestId,
+            generationAttemptId: attempt.id,
+            code: 'AI_CONTEXT_CHANGED',
+          };
         return this.terminalEvent(saved, requestId);
       } catch (error) {
         if (error instanceof Problem && error.getStatus() === 401) {
@@ -581,14 +615,16 @@ export class GenerationService implements OnApplicationBootstrap {
     let visible = false;
     let length = 0;
     let result: ProviderResult | undefined;
-    const clearFirst = this.runtime.timeout(
-      () => abort('AI_FIRST_TEXT_TIMEOUT'),
-      this.env.aiFirstTextMs,
+    let clearFirst = () => {};
+    let clearOverall = () => {};
+    const clearDeadline = this.runtime.timeout(
+      () => abort('AI_GENERATION_INTERRUPTED'),
+      Math.max(1, attempt.deadlineAt.getTime() - this.runtime.now()),
     );
-    const clearOverall = this.runtime.timeout(
-      () => abort('AI_GENERATION_TIMEOUT'),
-      this.env.aiOverallMs,
-    );
+    let dispatched = false;
+    const unwatch = watchEvidence(attempt.id, () => {
+      if (dispatched) abort('AI_CONTEXT_CHANGED');
+    });
     const watcher = (async () => {
       try {
         while (!stop.signal.aborted) {
@@ -601,11 +637,15 @@ export class GenerationService implements OnApplicationBootstrap {
                 status: 'GENERATING',
                 deadlineAt: { gt: new Date(this.runtime.now()) },
               },
-              select: { id: true },
+              select: { id: true, failureCode: true },
             }),
           );
           if (!alive) {
             abort('AI_CANCELLED');
+            return;
+          }
+          if (dispatched && alive.failureCode === 'AI_CONTEXT_CHANGED') {
+            abort('AI_CONTEXT_CHANGED');
             return;
           }
         }
@@ -619,14 +659,105 @@ export class GenerationService implements OnApplicationBootstrap {
         type: 'started',
         userMessageId: attempt.userMessageId!,
       });
+      const preparationEnd = Math.min(
+        Date.now() + 10000,
+        attempt.deadlineAt.getTime(),
+      );
+      const preparation = new AbortController();
+      const clearPreparation = this.runtime.timeout(
+        () => preparation.abort(),
+        Math.max(1, preparationEnd - Date.now()),
+      );
+      let prepared: PreparedContext;
+      let reprepared = false;
+      try {
+        prepared = await this.evidence.prepare(
+          auth,
+          attempt,
+          request,
+          this.env.aiInputTokens,
+          AbortSignal.any([controller.signal, preparation.signal]),
+          preparationEnd,
+        );
+        if (
+          !(await this.evidence.validate(auth, attempt.id, prepared.manifest))
+        ) {
+          reprepared = true;
+          prepared = await this.evidence.prepare(
+            auth,
+            attempt,
+            request,
+            this.env.aiInputTokens,
+            AbortSignal.any([controller.signal, preparation.signal]),
+            preparationEnd,
+          );
+          if (
+            !(await this.evidence.validate(auth, attempt.id, prepared.manifest))
+          )
+            throw new ProviderFailure('AI_CONTEXT_CHANGED');
+        }
+      } finally {
+        clearPreparation();
+      }
+      await emit({
+        ...base,
+        type: 'context',
+        retrievalStatus: prepared.state.retrievalStatus,
+        retrievalMode: prepared.state.retrievalMode,
+        preparedEvidenceCount: prepared.manifest.length,
+      });
       for (let retry = 0; ; retry++) {
         try {
+          if (controller.signal.aborted) throw new ProviderFailure(reason);
+          if (
+            !(await this.evidence.validate(auth, attempt.id, prepared.manifest))
+          ) {
+            if (dispatched || reprepared)
+              throw new ProviderFailure('AI_CONTEXT_CHANGED');
+            reprepared = true;
+            prepared = await this.evidence.prepare(
+              auth,
+              attempt,
+              request,
+              this.env.aiInputTokens,
+              controller.signal,
+              preparationEnd,
+            );
+            await emit({
+              ...base,
+              type: 'context',
+              retrievalStatus: prepared.state.retrievalStatus,
+              retrievalMode: prepared.state.retrievalMode,
+              preparedEvidenceCount: prepared.manifest.length,
+            });
+            if (
+              !(await this.evidence.validate(
+                auth,
+                attempt.id,
+                prepared.manifest,
+              ))
+            )
+              throw new ProviderFailure('AI_CONTEXT_CHANGED');
+          }
+          if (!dispatched) {
+            if (Date.now() >= preparationEnd)
+              throw new ProviderFailure('AI_PREPARATION_TIMEOUT');
+            dispatched = true;
+            clearFirst = this.runtime.timeout(
+              () => abort('AI_FIRST_TEXT_TIMEOUT'),
+              this.env.aiFirstTextMs,
+            );
+            clearOverall = this.runtime.timeout(
+              () => abort('AI_GENERATION_TIMEOUT'),
+              this.env.aiOverallMs,
+            );
+          }
           for await (const event of this.provider.streamConversation(
-            request,
+            prepared.request,
             controller.signal,
           )) {
-            if (controller.signal.aborted) throw new ProviderFailure(reason);
             if (event.type === 'text_delta') {
+              if (controller.signal.aborted) throw new ProviderFailure(reason);
               if (!event.text) continue;
               visible = true;
               clearFirst();
@@ -671,6 +802,7 @@ export class GenerationService implements OnApplicationBootstrap {
         result,
         controller.signal,
         requestId,
+        prepared,
       );
       await emit(terminal);
       Logger.log(
@@ -690,9 +822,11 @@ export class GenerationService implements OnApplicationBootstrap {
     } catch (error) {
       const code = controller.signal.aborted
         ? reason
-        : error instanceof ProviderFailure
-          ? error.code
-          : 'AI_GENERATION_FAILED';
+        : error instanceof Problem && error.getStatus() === 401
+          ? 'AI_CANCELLED'
+          : error instanceof ProviderFailure
+            ? error.code
+            : 'AI_GENERATION_FAILED';
       controller.abort();
       const cancelled = code === 'AI_CANCELLED';
       let state: GenerationAttempt | null = null;
@@ -731,6 +865,8 @@ export class GenerationService implements OnApplicationBootstrap {
     } finally {
       clearFirst();
       clearOverall();
+      clearDeadline();
+      unwatch();
       stop.abort();
       controller.abort();
       browserSignal.removeEventListener('abort', browserAbort);

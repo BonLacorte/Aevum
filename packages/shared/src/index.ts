@@ -19,4 +19,8 @@ export type {
   AttemptState,
   ChatGenerationState,
   ChatGenerationEvent,
+  RetrievalStatus,
+  RetrievalMode,
+  ResponseSource,
+  SourcesResponse,
 } from './chat';

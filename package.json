@@ -31,7 +31,8 @@
     "search:backfill": "pnpm --filter @aevum/api search:backfill",
     "search:rebuild": "pnpm --filter @aevum/api search:rebuild",
     "search:evaluate": "pnpm --filter @aevum/api search:evaluate",
-    "search:validate-migrations": "pnpm --filter @aevum/api exec node scripts/validate-search-migrations.mjs"
+    "search:validate-migrations": "pnpm --filter @aevum/api exec node scripts/validate-search-migrations.mjs",
+    "rag:validate-migrations": "pnpm --filter @aevum/api exec node scripts/validate-rag-migrations.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

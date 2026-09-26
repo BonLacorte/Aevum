@@ -82,3 +82,5 @@ Do not persist calculated dollar cost as canonical historical data.
 GenerationAttempts are operational metadata tied to personal Conversation history and must not survive permanent deletion of their owning User/Conversation in a way that violates Aevum privacy rules.
 
 Deleting a source USER clears `userMessageId`; its separately saved Assistant and minimal metadata survive. Deleting the Assistant clears its association but preserves COMPLETED, so deletion does not enable Regenerate. Archive/any Message deletion cancels active generation; Conversation deletion removes all Attempts and retires relevant receipts. Attempt-based rate history is intentionally deleted with its Conversation.
+
+The approved [Phase 5 implementation amendment](../decisions/phase-5-implementation-amendment.md) controls exact evidence bytes/hash/serialization, storage bounds, preparation deadlines, original-manifest fences, privacy cleanup, retrieval states and validation/smoke limits.

@@ -645,3 +645,30 @@ button.danger:hover:not(:disabled) {
     flex-wrap: wrap;
   }
 }
+.response-sources {
+  margin-top: 1rem;
+}
+.response-sources section {
+  margin-top: 0.75rem;
+  padding: 1rem;
+  border: 1px solid #d6ded4;
+  border-radius: 0.5rem;
+  overflow-wrap: anywhere;
+}
+.source-item + .source-item {
+  margin-top: 1.5rem;
+  border-top: 1px solid #d6ded4;
+  padding-top: 1rem;
+}
+.source-item h4 {
+  margin: 0 0 0.5rem;
+}
+.source-item time,
+.retrieval-notice {
+  font-size: 0.85rem;
+}
+.message:focus,
+.memory-history:focus {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}

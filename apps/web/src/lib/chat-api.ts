@@ -53,6 +53,7 @@ export async function mutate(
 }
 const types = new Set([
   'started',
+  'context',
   'text_delta',
   'completed',
   'failed',
@@ -91,7 +92,20 @@ export async function readGeneration(
         'Invalid generation stream. Refresh to check its status.',
       );
     attemptId = event.generationAttemptId;
-    terminal = !['started', 'text_delta'].includes(event.type);
+    if (
+      event.type === 'context' &&
+      (!['COMPLETED', 'DEGRADED', 'UNAVAILABLE'].includes(
+        event.retrievalStatus ?? '',
+      ) ||
+        !['HYBRID', 'LEXICAL_ONLY', 'NONE'].includes(
+          event.retrievalMode ?? '',
+        ) ||
+        !Number.isInteger(event.preparedEvidenceCount) ||
+        event.preparedEvidenceCount! < 0 ||
+        event.preparedEvidenceCount! > 50)
+    )
+      throw new Error('Invalid context event.');
+    terminal = !['started', 'context', 'text_delta'].includes(event.type);
     onEvent(event);
   };
   try {

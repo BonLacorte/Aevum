@@ -7,6 +7,56 @@ datasource db {
   provider = "postgresql"
 }
 
+enum RetrievalStatus {
+  COMPLETED
+  DEGRADED
+  UNAVAILABLE
+  @@map("retrieval_status")
+}
+enum RetrievalMode {
+  HYBRID
+  LEXICAL_ONLY
+  NONE
+  @@map("retrieval_mode")
+}
+enum EvidenceChannel {
+  LEXICAL
+  SEMANTIC
+  @@map("evidence_channel")
+}
+model GenerationEvidence {
+  id String @id @default(uuid(7)) @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  generationAttemptId String @map("generation_attempt_id") @db.Uuid
+  ordinal Int
+  evidenceLabel String @map("evidence_label") @db.VarChar(3)
+  memoryId String? @map("memory_id") @db.Uuid
+  memoryVersionId String? @map("memory_version_id") @db.Uuid
+  messageId String? @map("message_id") @db.Uuid
+  sourceMessageRole MessageRole? @map("source_message_role")
+  evidenceText String @map("evidence_text") @db.Text
+  evidenceHash String @map("evidence_hash") @db.Char(64)
+  retrievalChannels EvidenceChannel[] @map("retrieval_channels")
+  lexicalScore Float? @map("lexical_score")
+  semanticScore Float? @map("semantic_score")
+  fusedScore Float? @map("fused_score")
+  fusedRank Int? @map("fused_rank")
+  sourceCreatedAt DateTime @map("source_created_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  attempt GenerationAttempt @relation(fields: [generationAttemptId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)
+  memory Memory? @relation(fields: [memoryId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)
+  memoryVersion MemoryVersion? @relation(fields: [memoryVersionId, memoryId, userId], references: [id, memoryId, userId], onDelete: Restrict, onUpdate: Restrict)
+  message Message? @relation(fields: [messageId, userId, sourceMessageRole], references: [id, userId, role], onDelete: Restrict, onUpdate: Restrict)
+  @@unique([generationAttemptId, ordinal])
+  @@unique([generationAttemptId, evidenceLabel])
+  @@unique([generationAttemptId, memoryId])
+  @@unique([generationAttemptId, messageId])
+  @@index([userId, memoryId])
+  @@index([userId, memoryVersionId])
+  @@index([userId, messageId])
+  @@map("generation_evidence")
+}
+
 enum AccountStatus {
   ACTIVE
   DISABLED
@@ -115,6 +165,7 @@ model Conversation {
 }
 
 model Message {
+  generationEvidence GenerationEvidence[]
   searchDocuments SearchDocument[]
   memoryProvenance MemoryProvenance[]
   memoryJobs Job[]
@@ -142,6 +193,14 @@ model Message {
 }
 
 model GenerationAttempt {
+  evidence GenerationEvidence[]
+  contextAssemblyVersion String? @map("context_assembly_version") @db.VarChar(64)
+  retrievalStatus RetrievalStatus? @map("retrieval_status")
+  retrievalMode RetrievalMode? @map("retrieval_mode")
+  retrievalReason String? @map("retrieval_reason") @db.VarChar(64)
+  contextPreparedAt DateTime? @map("context_prepared_at") @db.Timestamptz(3)
+  preparedEvidenceCount Int? @map("prepared_evidence_count")
+  @@unique([id, userId])
   id                 String @id @default(uuid(7)) @db.Uuid
   userId             String @map("user_id") @db.Uuid
   conversationId     String @map("conversation_id") @db.Uuid
@@ -244,6 +303,7 @@ enum JobStatus {
   @@map("job_status")
 }
 model Memory {
+  generationEvidence GenerationEvidence[]
   searchDocuments SearchDocument[]
   searchJobs Job[]
   id String @id @default(uuid(7)) @db.Uuid
@@ -268,6 +328,7 @@ model Memory {
   @@map("memories")
 }
 model MemoryVersion {
+  generationEvidence GenerationEvidence[]
   searchDocuments SearchDocument[]
   id String @id @default(uuid(7)) @db.Uuid
   userId String @map("user_id") @db.Uuid

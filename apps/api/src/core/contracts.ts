@@ -107,6 +107,14 @@ export class ConversationResponse {
   archivedAt!: string | null;
 }
 export class MessageResponse {
+  @ApiProperty({ type: Number }) sourceCount!: number;
+  @ApiProperty({
+    enum: ['COMPLETED', 'DEGRADED', 'UNAVAILABLE'],
+    nullable: true,
+  })
+  retrievalStatus!: string | null;
+  @ApiProperty({ enum: ['HYBRID', 'LEXICAL_ONLY', 'NONE'], nullable: true })
+  retrievalMode!: string | null;
   @ApiProperty({ type: String, format: 'uuid' }) id!: string;
   @ApiProperty({ type: String, format: 'uuid' }) conversationId!: string;
   @ApiProperty({ enum: ['USER', 'ASSISTANT'] }) role!: string;
@@ -156,6 +164,9 @@ export const conversationResponse = (
   archivedAt: c.archivedAt?.toISOString() ?? null,
 });
 export const messageResponse = (m: Message): MessageResponse => ({
+  sourceCount: 0,
+  retrievalStatus: null,
+  retrievalMode: null,
   id: m.id,
   conversationId: m.conversationId,
   role: m.role,
@@ -163,3 +174,24 @@ export const messageResponse = (m: Message): MessageResponse => ({
   sequence: m.sequence.toString(),
   createdAt: m.createdAt.toISOString(),
 });
+export class ResponseSourceDto {
+  @ApiProperty({ type: String }) label!: string;
+  @ApiProperty({ enum: ['MEMORY', 'MESSAGE'] }) kind!: string;
+  @ApiProperty({ type: String }) text!: string;
+  @ApiProperty({ type: String, format: 'date-time' }) createdAt!: string;
+  @ApiProperty({ type: String, nullable: true }) memoryId!: string | null;
+  @ApiProperty({ type: String, nullable: true }) memoryVersionId!:
+    string | null;
+  @ApiProperty({ type: Number, nullable: true }) memoryVersion!: number | null;
+  @ApiProperty({ type: String, nullable: true }) memoryType!: string | null;
+  @ApiProperty({ type: Boolean }) historical!: boolean;
+  @ApiProperty({ type: String, nullable: true }) validFrom!: string | null;
+  @ApiProperty({ type: String, nullable: true }) validUntil!: string | null;
+  @ApiProperty({ type: String, nullable: true }) messageId!: string | null;
+  @ApiProperty({ type: String, nullable: true }) conversationId!: string | null;
+  @ApiProperty({ type: String, nullable: true }) conversationTitle!:
+    string | null;
+}
+export class SourcesResponseDto {
+  @ApiProperty({ type: [ResponseSourceDto] }) data!: ResponseSourceDto[];
+}

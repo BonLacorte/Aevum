@@ -1,5 +1,7 @@
 # Aevum — Specification-Driven Development Specification
 
+> Phase 5 scope clarification: [DEC-372–455](specs/decisions/phase-5-decisions.md) and the [approved Phase 5 amendment](specs/decisions/phase-5-implementation-amendment.md) authorize Chat RAG, evidence persistence and Sources only; they supersede the original phase numbering below. Journal/Goals/Projects and global Search UI remain later scope.
+
 > Phase 4 scope clarification: the approved [Phase 4 decisions](specs/decisions/phase-4-decisions.md) and [implementation amendment](specs/decisions/phase-4-implementation-amendment.md) establish retrieval foundation only. Chat RAG, Assistant Sources and global Search UI require a later explicit gate.
 
 

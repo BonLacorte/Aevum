@@ -10,11 +10,14 @@ import {
   GenerationService,
 } from './generation.service';
 import { GenerationController } from './generation.controller';
+import { SearchModule } from '../search/search.module';
+import { EvidenceService } from './evidence';
 
 @Module({
-  imports: [DatabaseModule, EnvironmentModule],
+  imports: [DatabaseModule, EnvironmentModule, SearchModule],
   controllers: [GenerationController],
   providers: [
+    EvidenceService,
     GenerationService,
     IdempotencyService,
     { provide: AI_PROVIDER, useClass: OpenAIProvider },

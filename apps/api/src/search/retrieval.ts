@@ -89,6 +89,12 @@ export class RetrievalService {
   ) {
     return this.run(auth, request, false, signal);
   }
+  queryTooLarge(query: string) {
+    return (
+      query.length > this.env.queryCharacters ||
+      tokenCounter(this.env.model)(query) > this.env.queryTokens
+    );
+  }
   // Explicit internal entry point. No generic request filter can enable this mode.
   retrieveHistoricalContext(
     auth: AuthContext,
@@ -266,6 +272,22 @@ export class RetrievalService {
         } catch {
           degradedReason = 'SEMANTIC_UNAVAILABLE';
         }
+      if (degradedReason && degradedReason !== 'EMBEDDINGS_DISABLED') {
+        const scope = this.scope(request, historical);
+        const eligible =
+          scope.memory &&
+          (await this.uow.run(auth, (tx) =>
+            tx.memory.findFirst({
+              where: {
+                userId: auth.userId,
+                status: { in: scope.statuses },
+                activeVersionId: { not: null },
+              },
+              select: { id: true },
+            }),
+          ));
+        if (!eligible) degradedReason = 'NO_ELIGIBLE_MEMORIES';
+      }
       const combined = new Map<
         string,
         {

@@ -30,6 +30,7 @@ GenerationEvidence
 Exact field names/types may be refined during planning, but typed source ownership, ordinal uniqueness, bounded snapshot persistence, and deletion semantics are fixed.
 
 Exactly one source shape is allowed:
+
 - Memory: `memoryId` + `memoryVersionId`
 - Message: `messageId`
 
@@ -46,3 +47,5 @@ If a referenced MemoryVersion still exists but is no longer active, retain it an
 Permitted diagnostic fields must be bounded and typed. No arbitrary provider/retrieval JSON.
 
 Future export should include this response-provenance metadata subject to privacy deletion rules.
+
+The approved [Phase 5 implementation amendment](../decisions/phase-5-implementation-amendment.md) controls exact evidence bytes/hash/serialization, storage bounds, preparation deadlines, original-manifest fences, privacy cleanup, retrieval states and validation/smoke limits.

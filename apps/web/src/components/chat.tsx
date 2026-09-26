@@ -17,6 +17,8 @@ import { ApiError, json, mutate, readGeneration } from '../lib/chat-api';
 import { Account } from './account';
 import { Markdown } from './markdown';
 import { MemoryProcessing } from './memory-processing';
+import { Sources, RetrievalNotice } from './sources';
+import { locateSource } from '../lib/locate-source';
 interface Profile {
   displayName: string | null;
   timezone: string;
@@ -42,6 +44,8 @@ export function Chat() {
   const [title, setTitle] = useState('');
   const [transient, setTransient] = useState('');
   const [transientStatus, setTransientStatus] = useState('');
+  const [retrievalStatus, setRetrievalStatus] =
+    useState<ChatMessage['retrievalStatus']>(null);
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [streaming, setStreaming] = useState(false);
@@ -165,7 +169,27 @@ export function Chat() {
         setTitle(conversation.title ?? '');
         setLoadingHistory(true);
         try {
-          await Promise.all([loadHistory(id), refreshState(id)]);
+          const target = new URLSearchParams(window.location.search).get(
+            'message',
+          );
+          if (target && /^[0-9a-f-]{36}$/i.test(target)) {
+            const result = await locateSource<ChatMessage>(
+              `/conversations/${id}/messages`,
+              target,
+              controller.signal,
+            );
+            if (!controller.signal.aborted && current.current === id) {
+              setMessages(result.data);
+              setMessageCursor(result.page.nextCursor);
+              if (!result.found)
+                setNotice(
+                  result.page.nextCursor
+                    ? 'Message not found in the first 2,000 messages. Load more messages to continue.'
+                    : 'This source message is no longer available.',
+                );
+            }
+            await refreshState(id);
+          } else await Promise.all([loadHistory(id), refreshState(id)]);
         } finally {
           if (!controller.signal.aborted) setLoadingHistory(false);
         }
@@ -175,6 +199,14 @@ export function Chat() {
       });
     return () => controller.abort();
   }, [auth, loadHistory, refreshState, report]);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('conversation') !== selected?.id) return;
+    const target = params.get('message');
+    if (target && messages.some((m) => m.id === target)) {
+      document.getElementById(`message-${target}`)?.focus();
+    }
+  }, [messages, selected?.id]);
   useEffect(() => {
     if (confirmation && deletionDialog.current) {
       const dialog = deletionDialog.current;
@@ -252,6 +284,7 @@ export function Chat() {
     }
   }
   async function generate(id: string, userMessageId: string) {
+    setRetrievalStatus(null);
     const controller = new AbortController();
     stream.current = controller;
     setStreaming(true);
@@ -267,6 +300,7 @@ export function Chat() {
       );
       await readGeneration(response, (event) => {
         if (current.current !== id) return;
+        if (event.type === 'context') setRetrievalStatus(event.retrievalStatus);
         if (event.type === 'text_delta')
           setTransient((value) => value + event.text);
         if (event.type === 'completed') {
@@ -586,6 +620,8 @@ export function Chat() {
               {messages.map((m) => (
                 <article
                   key={m.id}
+                  id={`message-${m.id}`}
+                  tabIndex={-1}
                   className={`message ${m.role.toLowerCase()}`}
                 >
                   <div className="message-meta">
@@ -608,6 +644,11 @@ export function Chat() {
                     </button>
                   </div>
                   <Markdown>{m.content}</Markdown>
+                  <Sources
+                    message={m}
+                    timezone={profile?.timezone ?? 'UTC'}
+                    locale={profile?.locale ?? 'en-US'}
+                  />
                   {m.role === 'USER' && m.memoryProcessing && (
                     <MemoryProcessing
                       key={`${m.id}:${m.memoryProcessing.version}`}
@@ -632,6 +673,7 @@ export function Chat() {
                 <article className="message assistant transient">
                   <strong>Aevum</strong>
                   <Markdown>{transient}</Markdown>
+                  <RetrievalNotice status={retrievalStatus} />
                   <p role="status">{transientStatus}</p>
                 </article>
               )}

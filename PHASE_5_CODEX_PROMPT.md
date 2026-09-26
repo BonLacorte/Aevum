@@ -54,6 +54,7 @@ First produce a Phase 5 implementation plan covering:
 - exact bounded non-sensitive real Chat/RAG smoke budget requiring explicit approval.
 
 Do not add:
+
 - global Search UI;
 - web search;
 - Journal/Goal/Project retrieval;
