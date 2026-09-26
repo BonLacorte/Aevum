@@ -100,6 +100,10 @@ export async function removeMemory(
   id: string,
   receipts: IdempotencyService,
 ) {
+  await tx.memoryGoalRelation.deleteMany({ where: { userId, memoryId: id } });
+  await tx.memoryProjectRelation.deleteMany({
+    where: { userId, memoryId: id },
+  });
   await removeMemoryIndex(tx, userId, id);
   await removeEvidence(tx, userId, { memoryId: id });
   await receipts.retire(tx, userId, { memoryId: id });

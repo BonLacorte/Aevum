@@ -540,6 +540,12 @@ export function Chat() {
         <Link className="account-link" href="/memories">
           Memories
         </Link>
+        <Link className="account-link" href="/goals">
+          Goals
+        </Link>
+        <Link className="account-link" href="/projects">
+          Projects
+        </Link>
       </aside>
       <section className="conversation-panel" aria-label="Chat">
         {!selected ? (

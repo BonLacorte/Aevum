@@ -74,7 +74,7 @@ COMPLETED <-> ABANDONED (explicit user action allowed)
 
 No date/status automation exists.
 
-Project lifecycle uses the approved statuses. ARCHIVED is organizational and makes the Project read-only except for permanent deletion and explicit restoration to a non-ARCHIVED status. If the repository lacks an already-established exact restore transition convention, planning must flag that single transition detail before implementation.
+Project lifecycle uses the approved statuses. ARCHIVED is organizational and makes the Project read-only except for permanent deletion and a status-only PATCH restoring it to ACTIVE, PAUSED or COMPLETED. No simultaneous title, description, reassignment or other edits are allowed. Restoration increments version exactly once and updates updatedAt and statusChangedAt, with no hidden previous status. See the [approved implementation amendment](../decisions/phase-6-set-19-implementation-amendment.md).
 
 No lifecycle changes propagate across Goal/Project boundaries.
 
@@ -97,6 +97,8 @@ MemoryProjectRelation
 The relation means only “related to.” Composite ownership integrity and pair uniqueness are required.
 
 Relations are manual user actions only. AI extraction/reconciliation does not create them.
+
+PUT ensures membership and DELETE ensures absence. Both require ownership and CSRF; neither requires X-Resource-Version or Idempotency-Key or changes either resource's version, Memory revision/content/authority. Archived Projects reject manual link/unlink, but privacy cleanup remains permitted. Links remain attached to the conceptual Memory across correction and lifecycle changes.
 
 ## Deletion and privacy
 

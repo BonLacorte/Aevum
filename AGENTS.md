@@ -446,7 +446,7 @@ Do not automatically create Goal or Project records from ordinary memory extract
 
 Goal and Project are explicit structured domain objects.
 
-Project may optionally belong to one Goal.
+Every Project must belong to exactly one same-owner Goal under DEC-456–515. Goal deletion is blocked while any Projects exist; never detach or cascade-delete them.
 
 No V1 kanban/tasks/sprints/dependencies/time tracking/team features.
 

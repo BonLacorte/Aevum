@@ -267,7 +267,9 @@ export function Memories() {
           <p>What you’ve shared, with the history and sources behind it.</p>
         </div>
         <nav>
-          <Link href="/">Chat</Link> · <Link href="/account">Account</Link>
+          <Link href="/goals">Goals</Link> ·{' '}
+          <Link href="/projects">Projects</Link> · <Link href="/">Chat</Link> ·{' '}
+          <Link href="/account">Account</Link>
         </nav>
       </header>
       <div className="memory-layout">

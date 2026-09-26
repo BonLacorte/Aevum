@@ -6,6 +6,7 @@ import { ProblemFilter } from './http/problem';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import type { Environment } from './config/environment';
 import { addMemoryOpenApi } from './memory/openapi';
+import { addGoalsProjectsOpenApi } from './goals-projects/openapi';
 
 export function configureApp(
   app: INestApplication,
@@ -39,7 +40,7 @@ export function configureApp(
   app.enableCors({
     origin: environment.webOrigins,
     credentials: true,
-    methods: ['GET', 'HEAD', 'OPTIONS', 'POST', 'PATCH', 'DELETE'],
+    methods: ['GET', 'HEAD', 'OPTIONS', 'POST', 'PUT', 'PATCH', 'DELETE'],
     allowedHeaders: [
       'Content-Type',
       'X-CSRF-Token',
@@ -69,6 +70,7 @@ export function configureApp(
       .build();
     const document = SwaggerModule.createDocument(app, configuration);
     addMemoryOpenApi(document);
+    addGoalsProjectsOpenApi(document);
     document.components ??= {};
     document.components.schemas ??= {};
     document.components.schemas.Problem = {
@@ -88,7 +90,7 @@ export function configureApp(
       },
     };
     for (const [path, item] of Object.entries(document.paths)) {
-      for (const method of ['get', 'post', 'patch', 'delete'] as const) {
+      for (const method of ['get', 'post', 'put', 'patch', 'delete'] as const) {
         const operation = item?.[method];
         if (!operation) continue;
         const publicRoute =

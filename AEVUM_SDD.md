@@ -1,5 +1,7 @@
 # Aevum — Specification-Driven Development Specification
 
+> Phase 6 / Set 19: [DEC-456–515](specs/decisions/phase-6-set-19-decisions.md) and the [implementation amendment](specs/decisions/phase-6-set-19-implementation-amendment.md) authorize canonical Goals/Projects and manual Memory relations only. Every Project requires exactly one same-owner Goal. Search/RAG/Today/Timeline integration remains deferred.
+
 > Phase 5 scope clarification: [DEC-372–455](specs/decisions/phase-5-decisions.md) and the [approved Phase 5 amendment](specs/decisions/phase-5-implementation-amendment.md) authorize Chat RAG, evidence persistence and Sources only; they supersede the original phase numbering below. Journal/Goals/Projects and global Search UI remain later scope.
 
 > Phase 4 scope clarification: the approved [Phase 4 decisions](specs/decisions/phase-4-decisions.md) and [implementation amendment](specs/decisions/phase-4-implementation-amendment.md) establish retrieval foundation only. Chat RAG, Assistant Sources and global Search UI require a later explicit gate.
@@ -412,12 +414,13 @@ V1 Goal includes:
 - id;
 - userId;
 - title;
-- optional description;
+- description (empty string when omitted);
 - status;
-- optional targetDate;
+- optional targetDate (calendar DATE);
+- statusChangedAt;
+- positive resource version;
 - createdAt;
-- updatedAt;
-- optional completedAt.
+- updatedAt.
 
 Statuses:
 
@@ -434,12 +437,13 @@ V1 Project includes:
 - id;
 - userId;
 - title;
-- optional description;
+- description (empty string when omitted);
 - status;
-- optional `goalId`;
+- required same-owner `goalId`;
+- statusChangedAt;
+- positive resource version;
 - createdAt;
-- updatedAt;
-- optional completedAt.
+- updatedAt.
 
 Statuses:
 
@@ -448,9 +452,9 @@ Statuses:
 - `COMPLETED`
 - `ARCHIVED`
 
-A Project may be standalone.
+A Project cannot be standalone.
 
-A Project may belong to at most one Goal in V1.
+A Project must belong to exactly one Goal. Goal deletion is blocked while any Projects reference it, regardless of their status. Reassignment is atomic; Projects are never detached or cascade-deleted.
 
 V1 does not include project-management features such as boards, tasks, sprints, dependencies, time tracking, or collaboration.
 
@@ -1377,7 +1381,7 @@ These should be resolved in later SDD amendments or feature specifications.
 - **DEC-024** — AI importance with user override.
 - **DEC-025** — Amended by the approved Phase 3 implementation amendment: atomically enqueue extraction with USER Message persistence; Chat and background processing proceed independently.
 - **DEC-026** — V1 extracts Memory only from user-authored content.
-- **DEC-027** — Project may optionally belong to a Goal.
+- **DEC-027** — Superseded by DEC-471–478: every Project requires exactly one same-owner Goal.
 - **DEC-028** — Basic explicit Memory relations; no graph database.
 
 ## Retrieval / RAG
@@ -1443,7 +1447,7 @@ These should be resolved in later SDD amendments or feature specifications.
 - **DEC-078** — Referentially valid typed provenance.
 - **DEC-079** — Preserve AI importance + optional user override.
 - **DEC-080** — Nullable temporal validity.
-- **DEC-081** — Locked Goal/Project V1 fields/statuses; Project goal optional and single.
+- **DEC-081** — Refined by DEC-456–515: canonical Goal/Project fields/statuses and required single same-owner Goal for every Project.
 - **DEC-082** — Simple many-to-many Memory↔Goal / Memory↔Project relations.
 - **DEC-083** — Derived SearchDocument architecture.
 - **DEC-084** — Generic durable Job model.

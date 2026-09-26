@@ -27,6 +27,8 @@ Mutations that change canonical Goal/Project state require a current version. A 
 
 Creation is idempotent through the repository's existing Idempotency-Key behavior.
 
+An active projects:create receipt retains both the created Project and its original Goal, original fingerprint and creation response across reassignment. Deletion of either referenced resource retires and scrubs the receipt until its existing expiry. Deleting the original Goal after reassignment does not mutate the surviving Project. Memory relation PUT/DELETE are independent idempotent sets and require neither mutation header nor resource-version changes. See the [approved implementation amendment](../decisions/phase-6-set-19-implementation-amendment.md).
+
 ## Goal deletion
 
 Goal deletion must be refused if any Project still references it.
@@ -64,7 +66,7 @@ COMMIT
 
 ## Archived Project integrity
 
-An ARCHIVED Project is readable and can be permanently deleted. Other edits must be rejected until the Project is explicitly restored to a non-ARCHIVED status. The implementation must not create hidden draft/unarchive states.
+An ARCHIVED Project is readable and can be permanently deleted. Its only allowed PATCH is status-only restoration to ACTIVE, PAUSED or COMPLETED, incrementing version once and updating updatedAt/statusChangedAt. Simultaneous edits and manual relation link/unlink are rejected. Privacy cleanup remains allowed. The implementation must not create hidden draft/unarchive states or persist previous status.
 
 ## Relation integrity
 

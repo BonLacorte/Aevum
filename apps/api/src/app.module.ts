@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { GoalsProjectsModule } from './goals-projects/module';
 import { AuthBoundaryModule } from './auth/auth-boundary.module';
 import { DatabaseModule } from './database/database.module';
 import { HealthController } from './health/health.controller';
@@ -8,6 +9,7 @@ import { SearchModule } from './search/search.module';
 
 @Module({
   imports: [
+    GoalsProjectsModule,
     AuthBoundaryModule,
     DatabaseModule,
     CoreModule,

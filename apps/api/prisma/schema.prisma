@@ -1,3 +1,83 @@
+enum GoalStatus {
+  ACTIVE
+  COMPLETED
+  ABANDONED
+  @@map("goal_status")
+}
+enum ProjectStatus {
+  ACTIVE
+  PAUSED
+  COMPLETED
+  ARCHIVED
+  @@map("project_status")
+}
+model Goal {
+  id String @id @default(uuid(7)) @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  title String @db.VarChar(200)
+  description String @default("") @db.Text
+  status GoalStatus @default(ACTIVE)
+  targetDate DateTime? @map("target_date") @db.Date
+  statusChangedAt DateTime @default(now()) @map("status_changed_at") @db.Timestamptz(3)
+  version Int @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  projects Project[]
+  memories MemoryGoalRelation[]
+  receipts IdempotencyRecord[]
+  @@unique([id, userId])
+  @@index([userId, status, targetDate, updatedAt(sort: Desc), id(sort: Desc)], map: "goals_status_order_idx")
+  @@index([userId, targetDate, updatedAt(sort: Desc), id(sort: Desc)], map: "goals_order_idx")
+  @@map("goals")
+}
+model Project {
+  id String @id @default(uuid(7)) @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  goalId String @map("goal_id") @db.Uuid
+  title String @db.VarChar(200)
+  description String @default("") @db.Text
+  status ProjectStatus @default(ACTIVE)
+  statusChangedAt DateTime @default(now()) @map("status_changed_at") @db.Timestamptz(3)
+  version Int @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  goal Goal @relation(fields: [goalId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)
+  memories MemoryProjectRelation[]
+  receipts IdempotencyRecord[]
+  @@unique([id, userId])
+  @@index([userId, updatedAt(sort: Desc), id(sort: Desc)], map: "projects_order_idx")
+  @@index([userId, status, updatedAt(sort: Desc), id(sort: Desc)], map: "projects_status_order_idx")
+  @@index([userId, goalId, updatedAt(sort: Desc), id(sort: Desc)], map: "projects_goal_order_idx")
+  @@index([userId, goalId, status, updatedAt(sort: Desc), id(sort: Desc)], map: "projects_goal_status_order_idx")
+  @@map("projects")
+}
+model MemoryGoalRelation {
+  userId String @map("user_id") @db.Uuid
+  memoryId String @map("memory_id") @db.Uuid
+  goalId String @map("goal_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  memory Memory @relation(fields: [memoryId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)
+  goal Goal @relation(fields: [goalId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)
+  @@id([userId, memoryId, goalId])
+  @@index([userId, goalId, createdAt(sort: Desc), memoryId(sort: Desc)], map: "memory_goal_relations_order_idx")
+  @@map("memory_goal_relations")
+}
+model MemoryProjectRelation {
+  userId String @map("user_id") @db.Uuid
+  memoryId String @map("memory_id") @db.Uuid
+  projectId String @map("project_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  memory Memory @relation(fields: [memoryId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)
+  project Project @relation(fields: [projectId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)
+  @@id([userId, memoryId, projectId])
+  @@index([userId, projectId, createdAt(sort: Desc), memoryId(sort: Desc)], map: "memory_project_relations_order_idx")
+  @@map("memory_project_relations")
+}
+
 generator client {
   provider     = "prisma-client"
   output       = "../src/generated/prisma"
@@ -91,6 +171,10 @@ enum GenerationStatus {
 }
 
 model User {
+  goals Goal[]
+  projects Project[]
+  memoryGoalRelations MemoryGoalRelation[]
+  memoryProjectRelations MemoryProjectRelation[]
   searchDocuments SearchDocument[]
   memoryRevision BigInt @default(0) @map("memory_revision")
   memories Memory[]
@@ -235,6 +319,12 @@ model GenerationAttempt {
 }
 
 model IdempotencyRecord {
+  goalId String? @map("goal_id") @db.Uuid
+  projectId String? @map("project_id") @db.Uuid
+  goal Goal? @relation(fields: [goalId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)
+  project Project? @relation(fields: [projectId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)
+  @@index([userId, goalId])
+  @@index([userId, projectId])
   memoryId String? @map("memory_id") @db.Uuid
   memoryVersionId String? @map("memory_version_id") @db.Uuid
   memory Memory? @relation(fields: [memoryId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)
@@ -303,6 +393,8 @@ enum JobStatus {
   @@map("job_status")
 }
 model Memory {
+  goalRelations MemoryGoalRelation[]
+  projectRelations MemoryProjectRelation[]
   generationEvidence GenerationEvidence[]
   searchDocuments SearchDocument[]
   searchJobs Job[]

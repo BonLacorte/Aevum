@@ -19,6 +19,8 @@ export class IdempotencyService {
       messageId?: string;
       memoryId?: string;
       memoryVersionId?: string;
+      goalId?: string;
+      projectId?: string;
     }>,
   ): Promise<T> {
     if (!key || !/^[\x21-\x7e]{1,128}$/.test(key))
@@ -58,6 +60,8 @@ export class IdempotencyService {
         messageId: result.messageId,
         memoryId: result.memoryId,
         memoryVersionId: result.memoryVersionId,
+        goalId: result.goalId,
+        projectId: result.projectId,
         expiresAt: new Date(now.getTime() + this.env.idempotencySeconds * 1000),
       },
     });
@@ -70,7 +74,9 @@ export class IdempotencyService {
       | { conversationId: string }
       | { messageId: string }
       | { memoryId: string }
-      | { memoryVersionId: string },
+      | { memoryVersionId: string }
+      | { goalId: string }
+      | { projectId: string },
   ): Promise<void> {
     await tx.idempotencyRecord.updateMany({
       where: { userId, ...target },
@@ -82,6 +88,8 @@ export class IdempotencyService {
         messageId: null,
         memoryId: null,
         memoryVersionId: null,
+        goalId: null,
+        projectId: null,
       },
     });
   }

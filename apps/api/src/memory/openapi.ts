@@ -98,7 +98,7 @@ export function addMemoryOpenApi(doc: OpenAPIObject) {
       if (path.includes('/memory-processing')) schema = object({ processing });
       else if (path.endsWith('/provenance')) schema = page(provenance);
       else if (path.endsWith('/versions')) schema = page(version);
-      else if (path.includes('/memories'))
+      else if (/^\/api\/v1\/memories(?:\/|$)/.test(path))
         schema =
           method === 'get' && path.endsWith('/memories')
             ? page(memory)
