@@ -25,3 +25,4 @@ export type {
   SourcesResponse,
 } from './chat';
 export * from './goals-projects';
+export * from './knowledge-surfaces';

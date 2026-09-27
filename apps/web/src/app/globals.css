@@ -710,3 +710,116 @@ button.danger:hover:not(:disabled) {
 .memory-detail > section {
   margin-top: 1.5rem;
 }
+/* Set 20 read surfaces use the existing typography and color tokens. */
+.knowledge-main {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 24px;
+}
+.knowledge-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  padding: 16px 0;
+  font-size: 0.9rem;
+}
+.global-knowledge-nav {
+  max-width: 1100px;
+  margin: auto;
+  padding: 0 24px;
+}
+.knowledge-main header {
+  margin-bottom: 28px;
+}
+.knowledge-main h1 {
+  margin-bottom: 8px;
+}
+.knowledge-card {
+  border: 1px solid #d5d8d5;
+  border-radius: 12px;
+  padding: 18px;
+  margin: 14px 0;
+  overflow-wrap: anywhere;
+}
+.knowledge-card h2,
+.knowledge-card h3 {
+  margin: 6px 0 12px;
+}
+.knowledge-card time,
+.surface-label,
+.surface-note {
+  font-size: 0.85rem;
+  color: #52625d;
+}
+.knowledge-main input,
+.knowledge-main select {
+  width: 100%;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid #a4aea8;
+  border-radius: 7px;
+  font: inherit;
+}
+.knowledge-main button {
+  padding: 10px 16px;
+  border: 1px solid #82958a;
+  border-radius: 7px;
+  cursor: pointer;
+  font: inherit;
+}
+.knowledge-main button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.search-entry {
+  display: flex;
+  gap: 12px;
+  margin: 8px 0 18px;
+}
+.search-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+.search-filters label {
+  min-width: 160px;
+}
+.search-filters select {
+  margin-top: 6px;
+}
+.search-snippet {
+  white-space: pre-wrap;
+}
+.today-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+}
+.quick-capture {
+  padding: 20px;
+  border-radius: 12px;
+  background: #eef3ef;
+  margin: 24px 0;
+}
+.timeline-list {
+  list-style: none;
+  padding: 0;
+}
+@media (max-width: 640px) {
+  .knowledge-main {
+    padding: 16px;
+  }
+  .today-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .global-knowledge-nav {
+    padding: 0 16px;
+  }
+  .search-entry {
+    flex-wrap: wrap;
+  }
+  .search-entry input {
+    flex-basis: 100%;
+  }
+}

@@ -613,11 +613,11 @@ test('relation/deletion race and transaction rollback preserve canonical privacy
     }),
     0,
   );
+  const p = await project(b, g.id);
   const before = [
     await db.job.count({ where: { userId: b.auth.userId } }),
     await db.searchDocument.count({ where: { userId: b.auth.userId } }),
   ];
-  const p = await project(b, g.id);
   await service.patchProject(b.auth, p.id, { status: 'PAUSED' }, '1');
   assert.deepEqual(
     [

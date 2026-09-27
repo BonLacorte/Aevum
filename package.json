@@ -33,7 +33,8 @@
     "search:evaluate": "pnpm --filter @aevum/api search:evaluate",
     "search:validate-migrations": "pnpm --filter @aevum/api exec node scripts/validate-search-migrations.mjs",
     "rag:validate-migrations": "pnpm --filter @aevum/api exec node scripts/validate-rag-migrations.mjs",
-    "goals:validate-migrations": "pnpm --filter @aevum/api exec node scripts/validate-goals-migrations.mjs"
+    "goals:validate-migrations": "pnpm --filter @aevum/api exec node scripts/validate-goals-migrations.mjs",
+    "set20:validate-migrations": "pnpm --filter @aevum/api exec node scripts/validate-set20-migrations.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

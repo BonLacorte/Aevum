@@ -2,6 +2,8 @@
 
 **Status:** Approved for Phase 5
 
+Set 20 uses `conversation-v3` and `personal-context-v2` under DEC-516–575 and the approved Set 20 implementation amendment. Earlier executable versions are retained. The Phase 5 description below records the original boundary; Goal/Project snapshots, stronger historical admission and DEC-535 factual conflict authority extend it for Set 20.
+
 For every eligible generation attempt:
 
 - use latest unanswered USER Message as the `PERSONAL_CONTEXT` query;

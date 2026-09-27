@@ -5,9 +5,16 @@ import { EMBEDDING_PROVIDER, OpenAIEmbeddingProvider } from './provider';
 import { SearchIndexer } from './indexer';
 import { SearchWorker } from './worker';
 import { RetrievalService } from './retrieval';
+import { PublicSearchService } from './public-search';
+import { SearchController } from './controller';
+import { CursorService } from '../core/cursor.service';
+import { EnvironmentModule } from '../config/environment.module';
 @Module({
-  imports: [DatabaseModule],
+  imports: [DatabaseModule, EnvironmentModule],
+  controllers: [SearchController],
   providers: [
+    PublicSearchService,
+    CursorService,
     {
       provide: SEARCH_ENV,
       useFactory: () => readSearchEnvironment(process.env),

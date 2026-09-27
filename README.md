@@ -144,6 +144,8 @@ Phase 3 Memory management and processing are documented in [docs/phase-3.md](doc
 
 Phase 6 / Set 19 canonical Goals, Projects, mandatory hierarchy and manual Memory links are documented in [docs/phase-6-set-19.md](docs/phase-6-set-19.md). Use `/goals` and `/projects`; run `pnpm goals:validate-migrations` for fresh and populated Phase 5 upgrade checks. No provider calls or later-set integrations are needed.
 
+Phase 6 / Set 20 adds Goal/Project indexing and RAG/Sources, `/search`, `/today` and the limited `/timeline`. See [docs/phase-6-set-20.md](docs/phase-6-set-20.md) for contracts, configuration, operator commands and provider-free validation. Run `pnpm set20:validate-migrations` for fresh/populated Set 19 upgrades. Embeddings remain disabled by default.
+
 Phase 5 Chat RAG, response evidence, Sources, configuration and bounded validation are documented in [docs/phase-5.md](docs/phase-5.md).
 
 The foundation follows the official [Next.js installation documentation](https://nextjs.org/docs/app/getting-started/installation), [NestJS Prisma integration guide](https://docs.nestjs.com/recipes/prisma), and [pgvector documentation](https://github.com/pgvector/pgvector). Version choices are pinned in package manifests and the workspace lockfile.

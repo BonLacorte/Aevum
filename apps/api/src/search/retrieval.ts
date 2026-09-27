@@ -1,10 +1,21 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { AuthContext } from '../auth/auth-context';
 import { UnitOfWork } from '../database/unit-of-work';
-import { Prisma, type MemoryStatus } from '../generated/prisma/client';
+import {
+  Prisma,
+  type GoalStatus,
+  type ProjectStatus,
+  type MemoryStatus,
+} from '../generated/prisma/client';
 import { Problem } from '../http/problem';
 import { tokenCounter } from '../generation/context';
-import { INDEX_VERSION, SEARCH_ENV, type SearchEnvironment } from './config';
+import {
+  INDEX_VERSION,
+  GOAL_PROJECT_INDEX_VERSION,
+  SEARCH_ENV,
+  type SearchEnvironment,
+} from './config';
+import { searchableGoalProject, goalEvidence, projectEvidence } from './text';
 import {
   EMBEDDING_PROVIDER,
   vectorLiteral,
@@ -15,13 +26,20 @@ export type RetrievalRequest = {
   query: string;
   purpose: 'PERSONAL_CONTEXT' | 'USER_SEARCH';
   topK?: number;
-  sourceTypes?: ('MEMORY' | 'MESSAGE')[];
+  sourceTypes?: ('MEMORY' | 'MESSAGE' | 'GOAL' | 'PROJECT')[];
   memoryStatuses?: MemoryStatus[];
+  goalStatuses?: GoalStatus[];
+  projectStatuses?: ProjectStatus[];
+  conversationStatus?: 'active' | 'archived' | 'all';
+  excludeConversationId?: string;
+  window?: boolean;
+  rankingTime?: number;
 };
 export type RetrievalHit = {
-  sourceType: 'MEMORY' | 'MESSAGE';
+  sourceType: 'MEMORY' | 'MESSAGE' | 'GOAL' | 'PROJECT';
   sourceId: string;
   sourceVersionId?: string;
+  resourceVersion?: number;
   contentOrSnippet: string;
   truncated: boolean;
   retrievalChannels: ('LEXICAL' | 'SEMANTIC')[];
@@ -30,7 +48,13 @@ export type RetrievalHit = {
   fusedScore: number;
   rank: number;
   canonicalMetadata: {
-    status?: MemoryStatus;
+    status?: MemoryStatus | GoalStatus | ProjectStatus;
+    title?: string;
+    updatedAt?: string;
+    targetDate?: string | null;
+    goalId?: string;
+    historical?: boolean;
+    archived?: boolean;
     type?: string;
     authorKind?: string;
     effectiveImportance?: number;
@@ -45,6 +69,7 @@ export type RetrievalHit = {
 };
 export type RetrievalResult = {
   mode: 'HYBRID' | 'LEXICAL_ONLY';
+  bounded?: boolean;
   degradedReason?: string;
   hits: RetrievalHit[];
 };
@@ -52,7 +77,7 @@ type Candidate = {
   id: string;
   sourceId: string;
   sourceVersionId: string | null;
-  sourceType: 'MEMORY' | 'MESSAGE';
+  sourceType: 'MEMORY' | 'MESSAGE' | 'GOAL' | 'PROJECT';
   score: number;
 };
 export function metadataMultiplier(
@@ -116,12 +141,15 @@ export class RetrievalService {
           ? ['ACTIVE', 'SUPERSEDED']
           : ['ACTIVE'];
     const statuses = (
-      request.memoryStatuses ?? (historical ? allowed : ['ACTIVE'])
+      request.memoryStatuses ??
+      (historical || request.purpose === 'USER_SEARCH' ? allowed : ['ACTIVE'])
     ).filter((s) => allowed.includes(s as MemoryStatus));
     return {
       statuses,
       memory: request.sourceTypes?.includes('MEMORY') ?? true,
       message: request.sourceTypes?.includes('MESSAGE') ?? true,
+      goal: request.sourceTypes?.includes('GOAL') ?? true,
+      project: request.sourceTypes?.includes('PROJECT') ?? true,
       assistant: request.purpose === 'USER_SEARCH',
     };
   }
@@ -134,9 +162,24 @@ export class RetrievalService {
     const lifecycle = scope.statuses.length
       ? Prisma.sql`m.status::text IN (${Prisma.join(scope.statuses)})`
       : Prisma.sql`FALSE`;
-    return Prisma.sql`d.user_id=${userId}::uuid AND d.index_version=${INDEX_VERSION} AND ((
+    const goalStatus = request.goalStatuses?.length
+      ? Prisma.sql`g.status::text IN (${Prisma.join(request.goalStatuses)})`
+      : Prisma.sql`TRUE`;
+    const projectStatus = request.projectStatuses?.length
+      ? Prisma.sql`p.status::text IN (${Prisma.join(request.projectStatuses)})`
+      : Prisma.sql`TRUE`;
+    const conversation =
+      request.conversationStatus === 'active'
+        ? Prisma.sql`c.archived_at IS NULL`
+        : request.conversationStatus === 'archived'
+          ? Prisma.sql`c.archived_at IS NOT NULL`
+          : Prisma.sql`TRUE`;
+    const thread = request.excludeConversationId
+      ? Prisma.sql`msg.conversation_id <> ${request.excludeConversationId}::uuid`
+      : Prisma.sql`TRUE`;
+    return Prisma.sql`d.user_id=${userId}::uuid AND ((d.goal_id IS NULL AND d.project_id IS NULL AND d.index_version=${INDEX_VERSION}) OR ((d.goal_id IS NOT NULL OR d.project_id IS NOT NULL) AND d.index_version=${GOAL_PROJECT_INDEX_VERSION})) AND ((
       ${scope.memory} AND d.memory_id IS NOT NULL AND m.user_id=d.user_id AND m.active_version_id=d.memory_version_id AND ${lifecycle}
-    ) OR (${scope.message} AND d.message_id IS NOT NULL AND msg.user_id=d.user_id AND (${scope.assistant} OR msg.role='USER')))`;
+    ) OR (${scope.message} AND d.message_id IS NOT NULL AND msg.user_id=d.user_id AND (${scope.assistant} OR msg.role='USER') AND ${conversation} AND ${thread}) OR (${scope.goal} AND d.goal_id IS NOT NULL AND g.user_id=d.user_id AND ${goalStatus}) OR (${scope.project} AND d.project_id IS NOT NULL AND p.user_id=d.user_id AND ${projectStatus}))`;
   }
   private async lexical(
     auth: AuthContext,
@@ -146,18 +189,18 @@ export class RetrievalService {
     return this.uow.run(auth, async (tx) => {
       await tx.$queryRaw`SELECT set_config('statement_timeout',${String(this.env.sqlMs)},true)`;
       return tx.$queryRaw<Candidate[]>(Prisma.sql`WITH ranked AS (
-        SELECT d.id,COALESCE(d.memory_id,d.message_id) AS "sourceId",d.memory_version_id AS "sourceVersionId",
-          CASE WHEN d.memory_id IS NULL THEN 'MESSAGE' ELSE 'MEMORY' END AS "sourceType",
+        SELECT d.id,COALESCE(d.memory_id,d.message_id,d.goal_id,d.project_id) AS "sourceId",COALESCE(d.memory_version_id::text,g.version::text,p.version::text) AS "sourceVersionId",
+          CASE WHEN d.memory_id IS NOT NULL THEN 'MEMORY' WHEN d.message_id IS NOT NULL THEN 'MESSAGE' WHEN d.goal_id IS NOT NULL THEN 'GOAL' ELSE 'PROJECT' END AS "sourceType",
           ts_rank_cd(to_tsvector('simple'::regconfig,d.searchable_text),q.query,32)::float8 AS score
-        FROM search_documents d LEFT JOIN memories m ON m.id=d.memory_id LEFT JOIN messages msg ON msg.id=d.message_id
-        CROSS JOIN (SELECT websearch_to_tsquery('simple'::regconfig,${request.query}) AS query) q
+        FROM search_documents d LEFT JOIN memories m ON m.id=d.memory_id LEFT JOIN messages msg ON msg.id=d.message_id LEFT JOIN goals g ON g.id=d.goal_id LEFT JOIN projects p ON p.id=d.project_id LEFT JOIN conversations c ON c.id=msg.conversation_id
+        CROSS JOIN (SELECT ${request.purpose === 'USER_SEARCH' ? Prisma.sql`plainto_tsquery('simple'::regconfig,${request.query})` : Prisma.sql`websearch_to_tsquery('simple'::regconfig,${request.query})`} AS query) q
         WHERE ${this.eligibility(auth.userId, request, historical)} AND querytree(q.query) NOT IN ('','T')
           AND to_tsvector('simple'::regconfig,d.searchable_text) @@ q.query
       ) SELECT * FROM ranked WHERE score>=${this.env.lexicalThreshold} ORDER BY score DESC,"sourceId" LIMIT ${this.env.lexicalCandidates}`);
     });
   }
   private compatible() {
-    return Prisma.sql`d.memory_id IS NOT NULL AND d.embedding IS NOT NULL AND d.embedding_model=${this.env.model} AND d.embedding_dimensions=${this.env.dimensions} AND d.embedding_version=${this.env.embeddingVersion} AND d.embedded_content_hash=d.content_hash`;
+    return Prisma.sql`(d.memory_id IS NOT NULL OR d.goal_id IS NOT NULL OR d.project_id IS NOT NULL) AND d.embedding IS NOT NULL AND d.embedding_model=${this.env.model} AND d.embedding_dimensions=${this.env.dimensions} AND d.embedding_version=${this.env.embeddingVersion} AND d.embedded_content_hash=d.content_hash`;
   }
   private async hasVectors(
     auth: AuthContext,
@@ -166,7 +209,7 @@ export class RetrievalService {
   ) {
     return this.uow.run(auth, async (tx) => {
       const rows = await tx.$queryRaw<{ present: boolean }[]>(
-        Prisma.sql`SELECT EXISTS(SELECT 1 FROM search_documents d LEFT JOIN memories m ON m.id=d.memory_id LEFT JOIN messages msg ON msg.id=d.message_id WHERE ${this.eligibility(auth.userId, request, historical)} AND ${this.compatible()}) AS present`,
+        Prisma.sql`SELECT EXISTS(SELECT 1 FROM search_documents d LEFT JOIN memories m ON m.id=d.memory_id LEFT JOIN messages msg ON msg.id=d.message_id LEFT JOIN goals g ON g.id=d.goal_id LEFT JOIN projects p ON p.id=d.project_id LEFT JOIN conversations c ON c.id=msg.conversation_id WHERE ${this.eligibility(auth.userId, request, historical)} AND ${this.compatible()}) AS present`,
       );
       return rows[0]!.present;
     });
@@ -179,7 +222,6 @@ export class RetrievalService {
     exact?: boolean,
   ) {
     const literal = vectorLiteral(vector);
-    const maxCosineDistance = 1 - this.env.minCosineSimilarity;
     return this.uow.run(auth, async (tx) => {
       await tx.$queryRaw`SELECT set_config('statement_timeout',${String(this.env.sqlMs)},true),set_config('hnsw.ef_search',${String(this.env.efSearch)},true),set_config('hnsw.iterative_scan','strict_order',true),set_config('hnsw.max_scan_tuples',${String(this.env.maxScanTuples)},true)`;
       if (exact)
@@ -187,11 +229,11 @@ export class RetrievalService {
       if (exact === false)
         await tx.$queryRaw`SELECT set_config('enable_seqscan','off',true),set_config('enable_bitmapscan','off',true),set_config('enable_sort','off',true),set_config('jit','off',true)`;
       const query = Prisma.sql`WITH nearest AS MATERIALIZED (
-        SELECT d.id,d.memory_id AS "sourceId",d.memory_version_id AS "sourceVersionId",'MEMORY' AS "sourceType",d.embedding <=> ${literal}::vector AS distance
-        FROM search_documents d LEFT JOIN memories m ON m.id=d.memory_id LEFT JOIN messages msg ON msg.id=d.message_id
+        SELECT d.id,COALESCE(d.memory_id,d.goal_id,d.project_id) AS "sourceId",COALESCE(d.memory_version_id::text,g.version::text,p.version::text) AS "sourceVersionId",CASE WHEN d.memory_id IS NOT NULL THEN 'MEMORY' WHEN d.goal_id IS NOT NULL THEN 'GOAL' ELSE 'PROJECT' END AS "sourceType",d.embedding <=> ${literal}::vector AS distance
+        FROM search_documents d LEFT JOIN memories m ON m.id=d.memory_id LEFT JOIN messages msg ON msg.id=d.message_id LEFT JOIN goals g ON g.id=d.goal_id LEFT JOIN projects p ON p.id=d.project_id LEFT JOIN conversations c ON c.id=msg.conversation_id
         WHERE ${this.eligibility(auth.userId, request, historical)} AND ${this.compatible()}
         ORDER BY d.embedding <=> ${literal}::vector LIMIT ${this.env.semanticCandidates}
-      ) SELECT id,"sourceId","sourceVersionId","sourceType",(1-distance)::float8 AS score FROM nearest WHERE distance<=${maxCosineDistance} ORDER BY distance,"sourceId"`;
+      ) SELECT id,"sourceId","sourceVersionId","sourceType",(1-distance)::float8 AS score FROM nearest ORDER BY distance,"sourceId"`;
       if (exact === false) {
         const plan = await tx.$queryRaw(
           Prisma.sql`EXPLAIN (FORMAT JSON) ${query}`,
@@ -211,7 +253,9 @@ export class RetrievalService {
     vector: number[],
     exact: boolean,
   ) {
-    return this.semantic(auth, request, false, vector, exact);
+    return (await this.semantic(auth, request, false, vector, exact)).filter(
+      (c) => c.score >= this.env.minCosineSimilarity,
+    );
   }
   private async run(
     auth: AuthContext,
@@ -238,6 +282,7 @@ export class RetrievalService {
     try {
       const lexical = await this.lexical(auth, request, historical);
       let semantic: Candidate[] = [];
+      let semanticBounded = false;
       let degradedReason = this.env.unavailable;
       if (!degradedReason)
         try {
@@ -268,13 +313,17 @@ export class RetrievalService {
               historical,
               result.vector,
             );
+            semanticBounded = semantic.length >= this.env.semanticCandidates;
+            semantic = semantic.filter(
+              (c) => c.score >= this.env.minCosineSimilarity,
+            );
           }
         } catch {
           degradedReason = 'SEMANTIC_UNAVAILABLE';
         }
       if (degradedReason && degradedReason !== 'EMBEDDINGS_DISABLED') {
         const scope = this.scope(request, historical);
-        const eligible =
+        const eligibleMemory =
           scope.memory &&
           (await this.uow.run(auth, (tx) =>
             tx.memory.findFirst({
@@ -286,7 +335,34 @@ export class RetrievalService {
               select: { id: true },
             }),
           ));
-        if (!eligible) degradedReason = 'NO_ELIGIBLE_MEMORIES';
+        const eligibleStructured =
+          (scope.goal || scope.project) &&
+          (await this.uow.run(
+            auth,
+            async (tx) =>
+              (scope.goal &&
+                (await tx.goal.findFirst({
+                  where: {
+                    userId: auth.userId,
+                    ...(request.goalStatuses
+                      ? { status: { in: request.goalStatuses } }
+                      : {}),
+                  },
+                  select: { id: true },
+                }))) ||
+              (scope.project &&
+                (await tx.project.findFirst({
+                  where: {
+                    userId: auth.userId,
+                    ...(request.projectStatuses
+                      ? { status: { in: request.projectStatuses } }
+                      : {}),
+                  },
+                  select: { id: true },
+                }))),
+          ));
+        if (!eligibleMemory && !eligibleStructured)
+          degradedReason = 'NO_ELIGIBLE_SEMANTIC_SOURCES';
       }
       const combined = new Map<
         string,
@@ -315,7 +391,7 @@ export class RetrievalService {
       const hits = await this.uow.run(auth, async (tx) => {
         const output: RetrievalHit[] = [];
         const scope = this.scope(request, historical);
-        const now = Date.now();
+        const now = request.rankingTime ?? Date.now();
         const candidates = [...combined.values()].map(
           (value) => value.candidate,
         );
@@ -325,7 +401,9 @@ export class RetrievalService {
               where: {
                 id: { in: candidates.map((c) => c.id) },
                 userId: auth.userId,
-                indexVersion: INDEX_VERSION,
+                indexVersion: {
+                  in: [INDEX_VERSION, GOAL_PROJECT_INDEX_VERSION],
+                },
               },
             })
           ).map((d) => [d.id, d]),
@@ -358,6 +436,44 @@ export class RetrievalService {
               },
             })
           ).map((m) => [m.id, m]),
+        );
+        const goals = new Map(
+          (
+            await tx.goal.findMany({
+              where: {
+                userId: auth.userId,
+                id: {
+                  in: candidates
+                    .filter((c) => c.sourceType === 'GOAL')
+                    .map((c) => c.sourceId),
+                },
+              },
+            })
+          ).map((g) => [g.id, g]),
+        );
+        const projects = new Map(
+          (
+            await tx.project.findMany({
+              where: {
+                userId: auth.userId,
+                id: {
+                  in: candidates
+                    .filter((c) => c.sourceType === 'PROJECT')
+                    .map((c) => c.sourceId),
+                },
+              },
+            })
+          ).map((p) => [p.id, p]),
+        );
+        const conversations = new Map(
+          (
+            await tx.conversation.findMany({
+              where: {
+                userId: auth.userId,
+                id: { in: [...messages.values()].map((m) => m.conversationId) },
+              },
+            })
+          ).map((c) => [c.id, c]),
         );
         for (const value of combined.values()) {
           const c = value.candidate;
@@ -404,9 +520,72 @@ export class RetrievalService {
                 validUntil: v.validUntil?.toISOString() ?? null,
               },
             };
+          } else if (c.sourceType === 'GOAL' || c.sourceType === 'PROJECT') {
+            const source =
+              c.sourceType === 'GOAL'
+                ? goals.get(c.sourceId)
+                : projects.get(c.sourceId);
+            if (
+              !source ||
+              String(source.version) !== c.sourceVersionId ||
+              (await searchableGoalProject(source)) !== doc.searchableText
+            )
+              continue;
+            const historicalSource =
+              source.status !== 'ACTIVE' && source.status !== 'PAUSED';
+            if (
+              request.purpose === 'PERSONAL_CONTEXT' &&
+              historicalSource &&
+              !(
+                (value.lexicalScore ?? -1) >=
+                  this.env.historicalLexicalThreshold ||
+                (value.semanticScore ?? -2) >=
+                  this.env.historicalMinCosineSimilarity
+              )
+            )
+              continue;
+            const text =
+              'targetDate' in source
+                ? goalEvidence(source)
+                : projectEvidence(source);
+            multiplier =
+              metadataMultiplier(false, false, 1, source.updatedAt, now) +
+              (!historicalSource ? 0.02 : 0);
+            hit = {
+              sourceType: c.sourceType,
+              sourceId: source.id,
+              resourceVersion: source.version,
+              contentOrSnippet: text,
+              truncated: false,
+              retrievalChannels: [],
+              fusedScore: 0,
+              rank: 0,
+              canonicalMetadata: {
+                title: source.title,
+                status: source.status,
+                createdAt: source.createdAt.toISOString(),
+                updatedAt: source.updatedAt.toISOString(),
+                historical: historicalSource,
+                ...('targetDate' in source
+                  ? {
+                      targetDate:
+                        source.targetDate?.toISOString().slice(0, 10) ?? null,
+                    }
+                  : { goalId: source.goalId }),
+              },
+            };
           } else {
             const m = messages.get(c.sourceId);
-            if (!scope.message || !m || (!scope.assistant && m.role !== 'USER'))
+            if (
+              !scope.message ||
+              !m ||
+              (!scope.assistant && m.role !== 'USER') ||
+              m.conversationId === request.excludeConversationId ||
+              (request.conversationStatus === 'active' &&
+                conversations.get(m.conversationId)?.archivedAt) ||
+              (request.conversationStatus === 'archived' &&
+                !conversations.get(m.conversationId)?.archivedAt)
+            )
               continue;
             multiplier = metadataMultiplier(false, false, 1, m.createdAt, now);
             hit = {
@@ -419,11 +598,23 @@ export class RetrievalService {
               rank: 0,
               canonicalMetadata: {
                 role: m.role,
+                title: conversations.get(m.conversationId)?.title ?? undefined,
+                archived: !!conversations.get(m.conversationId)?.archivedAt,
                 conversationId: m.conversationId,
                 sequence: String(m.sequence),
                 createdAt: m.createdAt.toISOString(),
               },
             };
+          }
+          if (request.purpose === 'USER_SEARCH' && c.sourceType === 'MEMORY') {
+            multiplier =
+              metadataMultiplier(
+                false,
+                false,
+                1,
+                new Date(hit.canonicalMetadata.createdAt),
+                now,
+              ) + (hit.canonicalMetadata.status === 'ACTIVE' ? 0.02 : 0);
           }
           hit.lexicalScore = value.lexicalScore;
           hit.semanticScore = value.semanticScore;
@@ -440,13 +631,21 @@ export class RetrievalService {
           .sort(
             (a, b) =>
               b.fusedScore - a.fusedScore ||
+              a.sourceType.localeCompare(b.sourceType) ||
               a.sourceId.localeCompare(b.sourceId),
           )
-          .slice(0, request.topK ?? this.env.topK)
+          .slice(
+            0,
+            request.purpose === 'USER_SEARCH' && request.window
+              ? undefined
+              : (request.topK ?? this.env.topK),
+          )
           .map((h, i) => ({ ...h, rank: i + 1 }));
       });
       return {
         mode: degradedReason ? 'LEXICAL_ONLY' : 'HYBRID',
+        bounded:
+          lexical.length >= this.env.lexicalCandidates || semanticBounded,
         ...(degradedReason ? { degradedReason } : {}),
         hits,
       };

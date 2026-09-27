@@ -1,6 +1,8 @@
 # Aevum — Specification-Driven Development Specification
 
-> Phase 6 / Set 19: [DEC-456–515](specs/decisions/phase-6-set-19-decisions.md) and the [implementation amendment](specs/decisions/phase-6-set-19-implementation-amendment.md) authorize canonical Goals/Projects and manual Memory relations only. Every Project requires exactly one same-owner Goal. Search/RAG/Today/Timeline integration remains deferred.
+> Phase 6 / Set 20: [DEC-516–575](specs/decisions/phase-6-set-20-decisions.md) and the [implementation amendment](specs/decisions/phase-6-set-20-implementation-amendment.md) authorize Goal/Project indexing, RAG/Sources, unified Search, provider-free Today and limited Timeline. This supersedes earlier scope deferrals below. No Set 21 work or real provider calls are authorized.
+
+> Phase 6 / Set 19: [DEC-456–515](specs/decisions/phase-6-set-19-decisions.md) and the [implementation amendment](specs/decisions/phase-6-set-19-implementation-amendment.md) establish canonical Goals/Projects and manual Memory relations. Every Project requires exactly one same-owner Goal.
 
 > Phase 5 scope clarification: [DEC-372–455](specs/decisions/phase-5-decisions.md) and the [approved Phase 5 amendment](specs/decisions/phase-5-implementation-amendment.md) authorize Chat RAG, evidence persistence and Sources only; they supersede the original phase numbering below. Journal/Goals/Projects and global Search UI remain later scope.
 

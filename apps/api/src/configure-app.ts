@@ -56,7 +56,7 @@ export function configureApp(
     const configuration = new DocumentBuilder()
       .setTitle('Aevum API')
       .setDescription(
-        'Aevum identity, core persistence, NDJSON generation and Phase 3 Memories. Mutations require an allowed Origin and session-bound CSRF header. Health reports API liveness only.',
+        'Aevum identity, conversations, Memories, Goals, Projects, Search, Today, Timeline and NDJSON generation with stored Sources. Mutations require an allowed Origin and session-bound CSRF header. Health reports API liveness only.',
       )
       .setVersion('1.0.0')
       .addCookieAuth(

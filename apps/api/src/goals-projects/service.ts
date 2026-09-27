@@ -1,3 +1,5 @@
+import { enqueueReindex, removeGoalProjectIndex } from '../search/scheduling';
+import { removeEvidence } from '../generation/evidence';
 import { Inject, Injectable } from '@nestjs/common';
 import type { AuthContext } from '../auth/auth-context';
 import { PrismaService } from '../database/prisma.service';
@@ -107,6 +109,7 @@ export class GoalsProjectsService {
               statusChangedAt: now,
             },
           });
+          await enqueueReindex(tx, auth.userId, { goalId: g.id });
           return { goalId: g.id, response: goalView(g) };
         },
       ),
@@ -142,6 +145,7 @@ export class GoalsProjectsService {
               statusChangedAt: now,
             },
           });
+          await enqueueReindex(tx, auth.userId, { projectId: p.id });
           return {
             goalId: p.goalId,
             projectId: p.id,
@@ -156,6 +160,11 @@ export class GoalsProjectsService {
       const g = await this.goal(tx, auth.userId, id);
       assertVersion(g.version, version);
       validateText(body);
+      if (
+        (body.title !== undefined && body.title.trim() !== g.title) ||
+        (body.description !== undefined && body.description !== g.description)
+      )
+        await enqueueReindex(tx, auth.userId, { goalId: id });
       return goalView(
         await tx.goal.update({
           where: { id },
@@ -200,6 +209,11 @@ export class GoalsProjectsService {
           p.goalId,
           body.goalId.toLowerCase(),
         ]);
+      if (
+        (body.title !== undefined && body.title.trim() !== p.title) ||
+        (body.description !== undefined && body.description !== p.description)
+      )
+        await enqueueReindex(tx, auth.userId, { projectId: id });
       return projectView(
         await tx.project.update({
           where: { id },
@@ -232,6 +246,8 @@ export class GoalsProjectsService {
           'GOAL_HAS_PROJECTS',
           'Reassign or permanently delete all Projects before deleting this Goal.',
         );
+      await removeEvidence(tx, auth.userId, { goalId: id });
+      await removeGoalProjectIndex(tx, auth.userId, { goalId: id });
       await this.receipts.retire(tx, auth.userId, { goalId: id });
       await tx.memoryGoalRelation.deleteMany({
         where: { userId: auth.userId, goalId: id },
@@ -243,6 +259,8 @@ export class GoalsProjectsService {
     return this.uow.run(auth, async (tx) => {
       const p = await this.project(tx, auth.userId, id);
       assertVersion(p.version, version);
+      await removeEvidence(tx, auth.userId, { projectId: id });
+      await removeGoalProjectIndex(tx, auth.userId, { projectId: id });
       await this.receipts.retire(tx, auth.userId, { projectId: id });
       await tx.memoryProjectRelation.deleteMany({
         where: { userId: auth.userId, projectId: id },

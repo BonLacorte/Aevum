@@ -7,7 +7,7 @@ import {
   RAG_INSTRUCTIONS,
   serializeEvidence,
   readRagEnvironment,
-} from '../../src/generation/personal-context';
+} from '../../src/generation/personal-context-legacy';
 import { buildContext } from '../../src/generation/context';
 import type { RetrievalHit } from '../../src/search/retrieval';
 

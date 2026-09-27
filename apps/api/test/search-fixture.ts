@@ -30,6 +30,7 @@ import { FakeEmbeddingProvider } from './fake-embedding-provider';
 import type { AuthContext } from '../src/auth/auth-context';
 import { AI_PROVIDER, type AIProvider } from '../src/generation/ai-provider';
 import { FakeAIProvider } from './fake-ai-provider';
+import { GoalsProjectsService } from '../src/goals-projects/service';
 
 export async function searchFixture(
   override: Partial<SearchEnvironment> = {},
@@ -71,7 +72,8 @@ export async function searchFixture(
     uow = app.get(UnitOfWork),
     worker = app.get(SearchWorker),
     mem = app.get(MemoryService),
-    core = app.get(CoreService);
+    core = app.get(CoreService),
+    goals = app.get(GoalsProjectsService);
   const owners: AuthContext[] = [];
   async function owner() {
     const u = await db.user.create({
@@ -135,6 +137,14 @@ export async function searchFixture(
   }
   async function close() {
     for (const auth of owners) {
+      for (const p of await db.project.findMany({
+        where: { userId: auth.userId },
+      }))
+        await goals.removeProject(auth, p.id, String(p.version));
+      for (const g of await db.goal.findMany({
+        where: { userId: auth.userId },
+      }))
+        await goals.removeGoal(auth, g.id, String(g.version));
       for (const c of await db.conversation.findMany({
         where: { userId: auth.userId },
       }))
@@ -158,6 +168,7 @@ export async function searchFixture(
     worker,
     mem,
     core,
+    goals,
     provider,
     owner,
     drain,

@@ -6,9 +6,11 @@ import { HealthController } from './health/health.controller';
 import { CoreModule } from './core/core.module';
 import { GenerationModule } from './generation/generation.module';
 import { SearchModule } from './search/search.module';
+import { SurfacesModule } from './surfaces/module';
 
 @Module({
   imports: [
+    SurfacesModule,
     GoalsProjectsModule,
     AuthBoundaryModule,
     DatabaseModule,

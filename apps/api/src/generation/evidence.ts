@@ -1,3 +1,4 @@
+import { goalEvidence, projectEvidence } from '../search/text';
 import { Inject, Injectable } from '@nestjs/common';
 import type { AuthContext } from '../auth/auth-context';
 import { UnitOfWork } from '../database/unit-of-work';
@@ -93,7 +94,12 @@ export class EvidenceService {
           result = await Promise.race([
             this.retrieval.retrieve(
               auth,
-              { query, purpose: 'PERSONAL_CONTEXT', topK: 50 },
+              {
+                query,
+                purpose: 'PERSONAL_CONTEXT',
+                topK: 50,
+                excludeConversationId: attempt.conversationId,
+              },
               combined,
             ),
             timeout,
@@ -106,7 +112,11 @@ export class EvidenceService {
         const reason = result.degradedReason;
         const successful =
           !reason ||
-          ['EMBEDDINGS_DISABLED', 'NO_ELIGIBLE_MEMORIES'].includes(reason);
+          [
+            'EMBEDDINGS_DISABLED',
+            'NO_ELIGIBLE_MEMORIES',
+            'NO_ELIGIBLE_SEMANTIC_SOURCES',
+          ].includes(reason);
         state = {
           retrievalStatus: successful ? 'COMPLETED' : 'DEGRADED',
           retrievalMode: result.mode,
@@ -115,6 +125,7 @@ export class EvidenceService {
             [
               'EMBEDDINGS_DISABLED',
               'NO_ELIGIBLE_MEMORIES',
+              'NO_ELIGIBLE_SEMANTIC_SOURCES',
               'NO_COMPATIBLE_EMBEDDINGS',
               'EMBEDDING_CONFIGURATION_INVALID',
               'EMBEDDING_KEY_MISSING',
@@ -177,7 +188,51 @@ export class EvidenceService {
             })
           ).map((m) => [m.id, m]),
         );
+        const goals = new Map(
+          (
+            await tx.goal.findMany({
+              where: {
+                userId: auth.userId,
+                id: {
+                  in: hits
+                    .filter((h) => h.sourceType === 'GOAL')
+                    .map((h) => h.sourceId),
+                },
+              },
+            })
+          ).map((g) => [g.id, g]),
+        );
+        const projects = new Map(
+          (
+            await tx.project.findMany({
+              where: {
+                userId: auth.userId,
+                id: {
+                  in: hits
+                    .filter((h) => h.sourceType === 'PROJECT')
+                    .map((h) => h.sourceId),
+                },
+              },
+            })
+          ).map((p) => [p.id, p]),
+        );
         const hydrated = hits.filter((h) => {
+          if (h.sourceType === 'GOAL') {
+            const g = goals.get(h.sourceId);
+            return (
+              !!g &&
+              g.version === h.resourceVersion &&
+              goalEvidence(g) === h.contentOrSnippet
+            );
+          }
+          if (h.sourceType === 'PROJECT') {
+            const p = projects.get(h.sourceId);
+            return (
+              !!p &&
+              p.version === h.resourceVersion &&
+              projectEvidence(p) === h.contentOrSnippet
+            );
+          }
           if (h.sourceType === 'MESSAGE') return messages.has(h.sourceId);
           const m = memories.get(h.sourceId);
           return (
@@ -210,6 +265,11 @@ export class EvidenceService {
                   h.sourceType === 'MEMORY' ? h.sourceVersionId : null,
                 messageId: h.sourceType === 'MESSAGE' ? h.sourceId : null,
                 sourceMessageRole: h.sourceType === 'MESSAGE' ? 'USER' : null,
+                goalId: h.sourceType === 'GOAL' ? h.sourceId : null,
+                goalVersion: h.sourceType === 'GOAL' ? h.resourceVersion : null,
+                projectId: h.sourceType === 'PROJECT' ? h.sourceId : null,
+                projectVersion:
+                  h.sourceType === 'PROJECT' ? h.resourceVersion : null,
                 evidenceText: h.contentOrSnippet,
                 evidenceHash: evidenceHash(h.contentOrSnippet),
                 retrievalChannels: h.retrievalChannels,
@@ -256,7 +316,13 @@ export class EvidenceService {
     const rows = await tx.generationEvidence.findMany({
       where: { generationAttemptId: attemptId, userId },
       orderBy: { ordinal: 'asc' },
-      include: { memory: true, memoryVersion: true, message: true },
+      include: {
+        memory: true,
+        memoryVersion: true,
+        message: true,
+        goal: true,
+        project: true,
+      },
     });
     if (rows.length !== manifest.length) return false;
     return rows.every((r, i) => {
@@ -270,9 +336,25 @@ export class EvidenceService {
         r.userId !== original.userId ||
         r.memoryId !== original.memoryId ||
         r.memoryVersionId !== original.memoryVersionId ||
+        r.goalId !== original.goalId ||
+        r.goalVersion !== original.goalVersion ||
+        r.projectId !== original.projectId ||
+        r.projectVersion !== original.projectVersion ||
         r.messageId !== original.messageId
       )
         return false;
+      if (r.goalId)
+        return (
+          r.goal?.userId === userId &&
+          r.goal.version === r.goalVersion &&
+          goalEvidence(r.goal) === original.evidenceText
+        );
+      if (r.projectId)
+        return (
+          r.project?.userId === userId &&
+          r.project.version === r.projectVersion &&
+          projectEvidence(r.project) === original.evidenceText
+        );
       if (r.memoryId)
         return (
           r.memory?.userId === userId &&

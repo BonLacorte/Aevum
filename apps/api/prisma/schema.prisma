@@ -12,6 +12,9 @@ enum ProjectStatus {
   @@map("project_status")
 }
 model Goal {
+  searchDocuments SearchDocument[]
+  searchJobs Job[]
+  generationEvidence GenerationEvidence[]
   id String @id @default(uuid(7)) @db.Uuid
   userId String @map("user_id") @db.Uuid
   title String @db.VarChar(200)
@@ -30,8 +33,13 @@ model Goal {
   @@index([userId, status, targetDate, updatedAt(sort: Desc), id(sort: Desc)], map: "goals_status_order_idx")
   @@index([userId, targetDate, updatedAt(sort: Desc), id(sort: Desc)], map: "goals_order_idx")
   @@map("goals")
+  @@index([userId, createdAt(sort: Desc), id(sort: Desc)], map: "goals_created_timeline_idx")
+  @@index([userId, statusChangedAt(sort: Desc), id(sort: Desc)], map: "goals_status_timeline_idx")
 }
 model Project {
+  searchDocuments SearchDocument[]
+  searchJobs Job[]
+  generationEvidence GenerationEvidence[]
   id String @id @default(uuid(7)) @db.Uuid
   userId String @map("user_id") @db.Uuid
   goalId String @map("goal_id") @db.Uuid
@@ -52,6 +60,8 @@ model Project {
   @@index([userId, goalId, updatedAt(sort: Desc), id(sort: Desc)], map: "projects_goal_order_idx")
   @@index([userId, goalId, status, updatedAt(sort: Desc), id(sort: Desc)], map: "projects_goal_status_order_idx")
   @@map("projects")
+  @@index([userId, createdAt(sort: Desc), id(sort: Desc)], map: "projects_created_timeline_idx")
+  @@index([userId, statusChangedAt(sort: Desc), id(sort: Desc)], map: "projects_status_timeline_idx")
 }
 model MemoryGoalRelation {
   userId String @map("user_id") @db.Uuid
@@ -105,6 +115,16 @@ enum EvidenceChannel {
   @@map("evidence_channel")
 }
 model GenerationEvidence {
+  goalId String? @map("goal_id") @db.Uuid
+  goalVersion Int? @map("goal_version")
+  projectId String? @map("project_id") @db.Uuid
+  projectVersion Int? @map("project_version")
+  goal Goal? @relation(fields: [goalId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)
+  project Project? @relation(fields: [projectId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)
+  @@unique([generationAttemptId, goalId])
+  @@unique([generationAttemptId, projectId])
+  @@index([userId, goalId])
+  @@index([userId, projectId])
   id String @id @default(uuid(7)) @db.Uuid
   userId String @map("user_id") @db.Uuid
   generationAttemptId String @map("generation_attempt_id") @db.Uuid
@@ -466,6 +486,14 @@ model MemoryProvenance {
   @@map("memory_provenance")
 }
 model Job {
+  sourceGoalId String? @map("source_goal_id") @db.Uuid
+  sourceProjectId String? @map("source_project_id") @db.Uuid
+  sourceGoal Goal? @relation(fields: [sourceGoalId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)
+  sourceProject Project? @relation(fields: [sourceProjectId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)
+  goalDocument SearchDocument? @relation("GoalDocumentJobs", fields: [searchDocumentId, sourceGoalId, userId], references: [id, goalId, userId], onDelete: Restrict, onUpdate: Restrict)
+  projectDocument SearchDocument? @relation("ProjectDocumentJobs", fields: [searchDocumentId, sourceProjectId, userId], references: [id, projectId, userId], onDelete: Restrict, onUpdate: Restrict)
+  @@index([userId, sourceGoalId])
+  @@index([userId, sourceProjectId])
   sourceMemoryId String? @map("source_memory_id") @db.Uuid
   searchDocumentId String? @map("search_document_id") @db.Uuid
   indexVersion String? @map("index_version") @db.VarChar(64)
@@ -511,6 +539,16 @@ model Job {
 }
 
 model SearchDocument {
+  goalId String? @map("goal_id") @db.Uuid
+  projectId String? @map("project_id") @db.Uuid
+  goal Goal? @relation(fields: [goalId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)
+  project Project? @relation(fields: [projectId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)
+  goalJobs Job[] @relation("GoalDocumentJobs")
+  projectJobs Job[] @relation("ProjectDocumentJobs")
+  @@unique([userId, goalId])
+  @@unique([userId, projectId])
+  @@unique([id, goalId, userId])
+  @@unique([id, projectId, userId])
   id String @id @default(uuid(7)) @db.Uuid
   userId String @map("user_id") @db.Uuid
   memoryId String? @map("memory_id") @db.Uuid

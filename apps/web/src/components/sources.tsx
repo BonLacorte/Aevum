@@ -12,13 +12,13 @@ export function RetrievalNotice({
   if (status === 'DEGRADED')
     return (
       <p className="retrieval-notice" role="status">
-        Memory search was limited for this response.
+        Personal context search was limited for this response.
       </p>
     );
   if (status === 'UNAVAILABLE')
     return (
       <p className="retrieval-notice" role="status">
-        Long-term Memory was unavailable for this response.
+        Long-term personal context was unavailable for this response.
       </p>
     );
   return null;
@@ -82,8 +82,8 @@ export function Sources({
           {open && (
             <section id={id} aria-label="Response sources" aria-busy={loading}>
               <p>
-                These are the personal Memory and conversation sources Aevum
-                provided to the model for this response.
+                These are the personal Memory, Goal, Project and conversation
+                sources Aevum provided to the model for this response.
               </p>
               {loading && <p role="status">Loading sources…</p>}
               {error && <p role="alert">{error}</p>}
@@ -91,12 +91,20 @@ export function Sources({
               {data?.data.map((source) => (
                 <article key={source.label} className="source-item">
                   <h4>
-                    {source.kind === 'MEMORY'
-                      ? `Memory · ${source.memoryType} · Version ${source.memoryVersion}`
-                      : source.conversationTitle || 'Conversation'}
+                    {source.snapshot
+                      ? `${source.kind === 'GOAL' ? 'Goal' : 'Project'} · ${source.snapshot.title}`
+                      : source.kind === 'MEMORY'
+                        ? `Memory · ${source.memoryType} · Version ${source.memoryVersion}`
+                        : source.conversationTitle || 'Conversation'}
                   </h4>
                   {source.historical && (
                     <p>Historical version used for this response</p>
+                  )}
+                  {source.changedSinceResponse && (
+                    <p>
+                      Changed since this response. The snapshot below is the
+                      version used.
+                    </p>
                   )}
                   <time dateTime={source.createdAt}>
                     {new Date(source.createdAt).toLocaleString(locale, {
@@ -109,17 +117,38 @@ export function Sources({
                       {source.validUntil ? ` to ${source.validUntil}` : ''}
                     </p>
                   )}
-                  <Markdown>{source.text}</Markdown>
+                  {source.snapshot ? (
+                    <>
+                      <p>Status when supplied: {source.snapshot.status}</p>
+                      {source.snapshot.targetDate && (
+                        <p>
+                          Target date when supplied:{' '}
+                          {source.snapshot.targetDate}
+                        </p>
+                      )}
+                      <Markdown>{source.snapshot.description}</Markdown>
+                    </>
+                  ) : (
+                    <Markdown>{source.text}</Markdown>
+                  )}
                   <a
                     href={
-                      source.kind === 'MEMORY'
-                        ? `/memories?memory=${source.memoryId}&version=${source.memoryVersionId}`
-                        : `/?conversation=${source.conversationId}&message=${source.messageId}`
+                      source.kind === 'GOAL'
+                        ? `/goals?goal=${source.goalId}`
+                        : source.kind === 'PROJECT'
+                          ? `/projects?project=${source.projectId}`
+                          : source.kind === 'MEMORY'
+                            ? `/memories?memory=${source.memoryId}&version=${source.memoryVersionId}`
+                            : `/?conversation=${source.conversationId}&message=${source.messageId}`
                     }
                   >
-                    {source.kind === 'MEMORY'
-                      ? 'Open Memory version'
-                      : 'Open conversation message'}
+                    {source.kind === 'GOAL'
+                      ? 'Open current Goal'
+                      : source.kind === 'PROJECT'
+                        ? 'Open current Project'
+                        : source.kind === 'MEMORY'
+                          ? 'Open Memory version'
+                          : 'Open conversation message'}
                   </a>
                 </article>
               ))}

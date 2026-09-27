@@ -424,13 +424,39 @@ export class CoreService {
           include: {
             memory: true,
             memoryVersion: true,
+            goal: true,
+            project: true,
             message: { include: { conversation: true } },
           },
         });
         return {
           data: rows.map((r) => ({
             label: r.evidenceLabel,
-            kind: r.memoryId ? ('MEMORY' as const) : ('MESSAGE' as const),
+            kind: r.memoryId
+              ? ('MEMORY' as const)
+              : r.goalId
+                ? ('GOAL' as const)
+                : r.projectId
+                  ? ('PROJECT' as const)
+                  : ('MESSAGE' as const),
+            goalId: r.goalId,
+            projectId: r.projectId,
+            resourceVersion: r.goalVersion ?? r.projectVersion,
+            currentResourceVersion:
+              r.goal?.version ?? r.project?.version ?? null,
+            changedSinceResponse: !!(
+              (r.goal && r.goal.version !== r.goalVersion) ||
+              (r.project && r.project.version !== r.projectVersion)
+            ),
+            snapshot:
+              r.goalId || r.projectId
+                ? (JSON.parse(r.evidenceText) as {
+                    title: string;
+                    description: string;
+                    status: string;
+                    targetDate?: string | null;
+                  })
+                : null,
             text: r.evidenceText,
             createdAt: r.sourceCreatedAt.toISOString(),
             memoryId: r.memoryId,

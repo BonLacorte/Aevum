@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import './globals.css';
+import { KnowledgeNav } from '../components/knowledge-nav';
 
 export const metadata: Metadata = {
   title: 'Aevum — Your space',
@@ -11,7 +12,12 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <div className="global-knowledge-nav">
+          <KnowledgeNav />
+        </div>
+        {children}
+      </body>
     </html>
   );
 }

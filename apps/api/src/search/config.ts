@@ -1,5 +1,18 @@
 export const SEARCH_ENV = Symbol('SEARCH_ENV');
 export const INDEX_VERSION = 'search-document-v1';
+export const GOAL_PROJECT_INDEX_VERSION = 'goal-project-search-document-v1';
+export const sourceIndexVersion = (source: {
+  goalId?: string | null;
+  projectId?: string | null;
+  sourceGoalId?: string | null;
+  sourceProjectId?: string | null;
+}) =>
+  source.goalId ||
+  source.projectId ||
+  source.sourceGoalId ||
+  source.sourceProjectId
+    ? GOAL_PROJECT_INDEX_VERSION
+    : INDEX_VERSION;
 export function readSearchEnvironment(source: NodeJS.ProcessEnv) {
   const n = (key: string, fallback: number, min = 1, max = 1_000_000) => {
     const value = Number(source[`AEVUM_SEARCH_${key}`] ?? fallback);
@@ -8,6 +21,8 @@ export function readSearchEnvironment(source: NodeJS.ProcessEnv) {
       'MIN_COSINE_SIMILARITY',
       'LEXICAL_WEIGHT',
       'SEMANTIC_WEIGHT',
+      'HISTORICAL_LEXICAL_THRESHOLD',
+      'HISTORICAL_MIN_COSINE_SIMILARITY',
     ].includes(key);
     if (
       !Number.isFinite(value) ||
@@ -57,6 +72,14 @@ export function readSearchEnvironment(source: NodeJS.ProcessEnv) {
     topK: n('TOP_K', 10, 1, 50),
     lexicalThreshold: n('LEXICAL_THRESHOLD', 0.05, 0, 1),
     minCosineSimilarity: n('MIN_COSINE_SIMILARITY', 0.5, -1, 1),
+    historicalLexicalThreshold: n('HISTORICAL_LEXICAL_THRESHOLD', 0.1, 0, 1),
+    historicalMinCosineSimilarity: n(
+      'HISTORICAL_MIN_COSINE_SIMILARITY',
+      0.65,
+      -1,
+      1,
+    ),
+    cursorMs: n('CURSOR_TTL_MS', 900000, 1000, 86400000),
     lexicalWeight: n('LEXICAL_WEIGHT', 1, 0, 10),
     semanticWeight: n('SEMANTIC_WEIGHT', 1, 0, 10),
     queryCharacters: n('QUERY_CHARACTERS', 2000, 1, 2000),

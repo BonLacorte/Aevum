@@ -63,7 +63,18 @@ export type RetrievalStatus = 'COMPLETED' | 'DEGRADED' | 'UNAVAILABLE';
 export type RetrievalMode = 'HYBRID' | 'LEXICAL_ONLY' | 'NONE';
 export interface ResponseSource {
   label: string;
-  kind: 'MEMORY' | 'MESSAGE';
+  kind: 'MEMORY' | 'MESSAGE' | 'GOAL' | 'PROJECT';
+  goalId?: string | null;
+  projectId?: string | null;
+  resourceVersion?: number | null;
+  currentResourceVersion?: number | null;
+  changedSinceResponse?: boolean;
+  snapshot?: {
+    title: string;
+    description: string;
+    status: string;
+    targetDate?: string | null;
+  } | null;
   text: string;
   createdAt: string;
   memoryId: string | null;

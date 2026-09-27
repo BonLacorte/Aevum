@@ -28,7 +28,7 @@ async function main() {
     source = values.source;
   if (
     !['backfill', 'rebuild'].includes(mode ?? '') ||
-    !['all', 'memory', 'message'].includes(source!)
+    !['all', 'memory', 'message', 'goal', 'project'].includes(source!)
   )
     throw new Error(
       'Use backfill|rebuild with explicit --user UUID or --all-users.',
@@ -47,7 +47,7 @@ async function main() {
     const result = await maintenance.run(
       {
         mode: mode as 'backfill' | 'rebuild',
-        source: source as 'all' | 'memory' | 'message',
+        source: source as 'all' | 'memory' | 'message' | 'goal' | 'project',
         userId: values.user,
         allUsers: values['all-users'],
         batchSize: Number(values['batch-size']),

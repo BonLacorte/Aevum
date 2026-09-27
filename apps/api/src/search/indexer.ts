@@ -3,14 +3,18 @@ import type { Job, SearchDocument } from '../generated/prisma/client';
 import { UnitOfWork } from '../database/unit-of-work';
 import { databaseNow, type Tx } from '../memory/persistence';
 import { tokenCounter } from '../generation/context';
-import { INDEX_VERSION, SEARCH_ENV, type SearchEnvironment } from './config';
+import {
+  sourceIndexVersion,
+  SEARCH_ENV,
+  type SearchEnvironment,
+} from './config';
 import {
   EMBEDDING_PROVIDER,
   SearchFailure,
   vectorLiteral,
   type EmbeddingProvider,
 } from './provider';
-import { searchableMarkdown, textHash } from './text';
+import { searchableMarkdown, searchableGoalProject, textHash } from './text';
 
 @Injectable()
 export class SearchIndexer {
@@ -24,7 +28,8 @@ export class SearchIndexer {
     await searchableMarkdown('');
   }
   async enqueueEmbedding(tx: Tx, doc: SearchDocument, retryFailed = false) {
-    if (this.env.unavailable || !doc.memoryId) return;
+    if (this.env.unavailable || !(doc.memoryId || doc.goalId || doc.projectId))
+      return;
     if (
       doc.embeddedContentHash === doc.contentHash &&
       doc.embeddingModel === this.env.model &&
@@ -64,8 +69,10 @@ export class SearchIndexer {
       data: {
         ...where,
         sourceMemoryId: doc.memoryId,
+        sourceGoalId: doc.goalId,
+        sourceProjectId: doc.projectId,
         sourceMessageRole: null,
-        indexVersion: INDEX_VERSION,
+        indexVersion: doc.indexVersion,
         targetContentHash: doc.contentHash,
         availableAt: await databaseNow(tx),
         maxAttempts: this.env.attempts,
@@ -73,7 +80,7 @@ export class SearchIndexer {
     });
   }
   async reindex(tx: Tx, job: Job) {
-    if (job.indexVersion !== INDEX_VERSION)
+    if (job.indexVersion !== sourceIndexVersion(job))
       throw new SearchFailure('INDEX_VERSION_UNSUPPORTED');
     const memory = job.sourceMemoryId
       ? await tx.memory.findFirst({
@@ -86,15 +93,29 @@ export class SearchIndexer {
           where: { id: job.sourceMessageId, userId: job.userId },
         })
       : null;
-    if (!memory?.activeVersion && !message) return;
+    const goal = job.sourceGoalId
+      ? await tx.goal.findFirst({
+          where: { id: job.sourceGoalId, userId: job.userId },
+        })
+      : null;
+    const project = job.sourceProjectId
+      ? await tx.project.findFirst({
+          where: { id: job.sourceProjectId, userId: job.userId },
+        })
+      : null;
+    if (!memory?.activeVersion && !message && !goal && !project) return;
     const text =
-      memory?.activeVersion?.content ??
-      (await searchableMarkdown(message!.content));
+      goal || project
+        ? await searchableGoalProject((goal ?? project)!)
+        : (memory?.activeVersion?.content ??
+          (await searchableMarkdown(message!.content)));
     const hash = textHash(text);
     const where = {
       userId: job.userId,
       memoryId: memory?.id ?? null,
       messageId: message?.id ?? null,
+      goalId: goal?.id ?? null,
+      projectId: project?.id ?? null,
     };
     let doc = await tx.searchDocument.findFirst({ where });
     const version = memory?.activeVersionId ?? null;
@@ -105,14 +126,14 @@ export class SearchIndexer {
           memoryVersionId: version,
           searchableText: text,
           contentHash: hash,
-          indexVersion: INDEX_VERSION,
-          sourceCreatedAt: (memory ?? message)!.createdAt,
+          indexVersion: sourceIndexVersion(job),
+          sourceCreatedAt: (memory ?? message ?? goal ?? project)!.createdAt,
         },
       });
     else if (
       doc.contentHash !== hash ||
       doc.memoryVersionId !== version ||
-      doc.indexVersion !== INDEX_VERSION ||
+      doc.indexVersion !== sourceIndexVersion(job) ||
       doc.searchableText !== text
     ) {
       if (doc.contentHash !== hash) await this.clearVector(tx, doc.id);
@@ -122,7 +143,7 @@ export class SearchIndexer {
           memoryVersionId: version,
           searchableText: text,
           contentHash: hash,
-          indexVersion: INDEX_VERSION,
+          indexVersion: sourceIndexVersion(job),
           revision: { increment: 1 },
         },
       });
@@ -150,21 +171,31 @@ export class SearchIndexer {
       job.model !== this.env.model ||
       job.embeddingDimensions !== this.env.dimensions ||
       job.embeddingVersion !== this.env.embeddingVersion ||
-      job.indexVersion !== INDEX_VERSION
+      job.indexVersion !== sourceIndexVersion(job)
     )
       return null;
     const doc = await tx.searchDocument.findFirst({
       where: { id: job.searchDocumentId!, userId: job.userId },
-      include: { memory: { include: { activeVersion: true } } },
+      include: {
+        memory: { include: { activeVersion: true } },
+        goal: true,
+        project: true,
+      },
     });
     if (
       !doc ||
-      !doc.memory ||
-      doc.memory.activeVersionId !== doc.memoryVersionId ||
+      !(doc.memory || doc.goal || doc.project) ||
+      doc.memoryId !== job.sourceMemoryId ||
+      doc.goalId !== job.sourceGoalId ||
+      doc.projectId !== job.sourceProjectId ||
+      (doc.memory && doc.memory.activeVersionId !== doc.memoryVersionId) ||
       doc.revision !== job.targetDocumentRevision ||
       doc.contentHash !== job.targetContentHash ||
-      doc.indexVersion !== INDEX_VERSION ||
-      doc.memory.activeVersion?.content !== doc.searchableText
+      doc.indexVersion !== sourceIndexVersion(job) ||
+      (doc.memory
+        ? doc.memory.activeVersion?.content
+        : await searchableGoalProject((doc.goal ?? doc.project)!)) !==
+        doc.searchableText
     )
       return null;
     const user = await tx.user.findUnique({ where: { id: job.userId } });

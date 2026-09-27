@@ -20,6 +20,39 @@ export async function evaluateSearch() {
         `I enjoy ${words[0]} during my free time.`,
       );
       forbidden.add(other.id);
+      const goal = await f.goals.createGoal(
+        a,
+        { title: `${words[0]} practice` },
+        randomUUID(),
+      );
+      const project = await f.goals.createProject(
+        a,
+        { title: `${words[0]} preparation`, goalId: goal.id, status: 'PAUSED' },
+        randomUUID(),
+      );
+      const historical = await f.goals.createGoal(
+        a,
+        {
+          title: `${words[0]} ${words[0]} ${words[0]} previous plan`,
+          status: 'COMPLETED',
+        },
+        randomUUID(),
+      );
+      const archivedProject = await f.goals.createProject(
+        a,
+        {
+          title: `${words[0]} ${words[0]} ${words[0]} previous project`,
+          goalId: goal.id,
+          status: 'ARCHIVED',
+        },
+        randomUUID(),
+      );
+      const foreignGoal = await f.goals.createGoal(
+        b,
+        { title: `${words[0]} private plan` },
+        randomUUID(),
+      );
+      forbidden.add(foreignGoal.id);
       const archived = await f.memory(a, `I previously enjoyed ${words[0]}.`);
       forbidden.add(archived.id);
       await f.db.memory.update({
@@ -46,8 +79,26 @@ export async function evaluateSearch() {
         `Unrelated synthetic note number ${questions.length}.`,
       );
       questions.push(
-        { query: words[0]!, relevant: [canonical.id] },
-        { query: words[1]!, relevant: [canonical.id] },
+        {
+          query: words[0]!,
+          relevant: [
+            canonical.id,
+            goal.id,
+            project.id,
+            historical.id,
+            archivedProject.id,
+          ],
+        },
+        {
+          query: words[1]!,
+          relevant: [
+            canonical.id,
+            goal.id,
+            project.id,
+            historical.id,
+            archivedProject.id,
+          ],
+        },
       );
     }
     await f.drain(a.userId);
@@ -112,9 +163,10 @@ export async function evaluateSearch() {
         purpose: 'PERSONAL_CONTEXT',
       });
       assert.equal(result.mode, 'LEXICAL_ONLY');
-      lexicalRecall += q.relevant.filter((id) =>
-        result.hits.slice(0, 5).some((h) => h.sourceId === id),
-      ).length;
+      lexicalRecall +=
+        q.relevant.filter((id) =>
+          result.hits.slice(0, 5).some((h) => h.sourceId === id),
+        ).length / q.relevant.length;
       assert.ok(result.hits.every((h) => !forbidden.has(h.sourceId)));
     }
     const metrics = {

@@ -174,9 +174,26 @@ export const messageResponse = (m: Message): MessageResponse => ({
   sequence: m.sequence.toString(),
   createdAt: m.createdAt.toISOString(),
 });
+export class GoalProjectSnapshotDto {
+  @ApiProperty({ type: String }) title!: string;
+  @ApiProperty({ type: String }) description!: string;
+  @ApiProperty({ type: String }) status!: string;
+  @ApiPropertyOptional({ type: String, nullable: true, format: 'date' })
+  targetDate?: string | null;
+}
 export class ResponseSourceDto {
+  @ApiProperty({ type: String, nullable: true }) goalId!: string | null;
+  @ApiProperty({ type: String, nullable: true }) projectId!: string | null;
+  @ApiProperty({ type: Number, nullable: true }) resourceVersion!:
+    number | null;
+  @ApiProperty({ type: Number, nullable: true }) currentResourceVersion!:
+    number | null;
+  @ApiProperty({ type: Boolean }) changedSinceResponse!: boolean;
+  @ApiProperty({ type: GoalProjectSnapshotDto, nullable: true })
+  snapshot!: GoalProjectSnapshotDto | null;
   @ApiProperty({ type: String }) label!: string;
-  @ApiProperty({ enum: ['MEMORY', 'MESSAGE'] }) kind!: string;
+  @ApiProperty({ enum: ['MEMORY', 'MESSAGE', 'GOAL', 'PROJECT'] })
+  kind!: string;
   @ApiProperty({ type: String }) text!: string;
   @ApiProperty({ type: String, format: 'date-time' }) createdAt!: string;
   @ApiProperty({ type: String, nullable: true }) memoryId!: string | null;

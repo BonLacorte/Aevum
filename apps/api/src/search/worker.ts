@@ -108,6 +108,8 @@ export class SearchWorker
             SELECT 1 FROM jobs p WHERE p.user_id=j.user_id AND p.type=j.type AND p.status='PENDING'
               AND p.source_memory_id IS NOT DISTINCT FROM j.source_memory_id
               AND p.source_message_id IS NOT DISTINCT FROM j.source_message_id
+              AND p.source_goal_id IS NOT DISTINCT FROM j.source_goal_id
+              AND p.source_project_id IS NOT DISTINCT FROM j.source_project_id
           ) THEN 'COMPLETED'::job_status
           WHEN j.attempt_count<j.max_attempts THEN 'PENDING'::job_status
           ELSE 'FAILED'::job_status END AS next_status
@@ -183,6 +185,8 @@ export class SearchWorker
               status: 'PENDING',
               sourceMemoryId: job.sourceMemoryId,
               sourceMessageId: job.sourceMessageId,
+              sourceGoalId: job.sourceGoalId,
+              sourceProjectId: job.sourceProjectId,
             },
           }));
         const retry = failure.retryable && job.attemptCount < job.maxAttempts;

@@ -8,6 +8,38 @@ type Node = {
   alt?: string | null;
   children?: Node[];
 };
+export async function searchableGoalProject(source: {
+  title: string;
+  description: string;
+}) {
+  const description = await searchableMarkdown(source.description);
+  return source.title + (description ? '\n' + description : '');
+}
+// Fixed field order; preserve canonical Markdown and exact logical UTF-8 bytes.
+export function goalEvidence(source: {
+  title: string;
+  description: string;
+  status: string;
+  targetDate: Date | null;
+}) {
+  return JSON.stringify({
+    title: source.title,
+    description: source.description,
+    status: source.status,
+    targetDate: source.targetDate?.toISOString().slice(0, 10) ?? null,
+  });
+}
+export function projectEvidence(source: {
+  title: string;
+  description: string;
+  status: string;
+}) {
+  return JSON.stringify({
+    title: source.title,
+    description: source.description,
+    status: source.status,
+  });
+}
 let parser: Promise<(text: string) => Node> | undefined;
 export async function searchableMarkdown(markdown: string): Promise<string> {
   parser ??= Promise.all([
