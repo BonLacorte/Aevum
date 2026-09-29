@@ -146,6 +146,8 @@ Phase 6 / Set 19 canonical Goals, Projects, mandatory hierarchy and manual Memor
 
 Phase 6 / Set 20 adds Goal/Project indexing and RAG/Sources, `/search`, `/today` and the limited `/timeline`. See [docs/phase-6-set-20.md](docs/phase-6-set-20.md) for contracts, configuration, operator commands and provider-free validation. Run `pnpm set20:validate-migrations` for fresh/populated Set 19 upgrades. Embeddings remain disabled by default.
 
+Phase 7 / Set 21 adds `/journal` with explicit saves, immutable history, tags, and version-aware Memory extraction/provenance. See [docs/phase-7-set-21.md](docs/phase-7-set-21.md). Run `pnpm set21:validate-migrations` for fresh/populated Set 20 upgrades. Journal has no direct Search/RAG/Today/Timeline integration in this set; validation uses fake providers only.
+
 Phase 5 Chat RAG, response evidence, Sources, configuration and bounded validation are documented in [docs/phase-5.md](docs/phase-5.md).
 
 The foundation follows the official [Next.js installation documentation](https://nextjs.org/docs/app/getting-started/installation), [NestJS Prisma integration guide](https://docs.nestjs.com/recipes/prisma), and [pgvector documentation](https://github.com/pgvector/pgvector). Version choices are pinned in package manifests and the workspace lockfile.

@@ -88,6 +88,48 @@ model MemoryProjectRelation {
   @@map("memory_project_relations")
 }
 
+model JournalEntry {
+  id String @id @default(uuid(7)) @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  currentVersionId String? @map("current_version_id") @db.Uuid
+  version Int @default(1)
+  materialRevision Int @default(1) @map("material_revision")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  versions JournalEntryVersion[] @relation("JournalHistory")
+  currentVersion JournalEntryVersion? @relation("JournalCurrent", fields: [currentVersionId, id, userId], references: [id, journalEntryId, userId], onDelete: Restrict, onUpdate: Restrict)
+  provenance MemoryProvenance[]
+  jobs Job[]
+  receipts IdempotencyRecord[]
+  @@unique([id, userId])
+  @@index([userId, updatedAt(sort: Desc), id(sort: Desc)])
+  @@map("journal_entries")
+}
+model JournalEntryVersion {
+  id String @id @default(uuid(7)) @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  journalEntryId String @map("journal_entry_id") @db.Uuid
+  ordinal Int
+  materialRevision Int @map("material_revision")
+  entryDate DateTime @map("entry_date") @db.Date
+  title String? @db.VarChar(200)
+  body String @db.Text
+  tags String[]
+  tagKeys String[] @map("tag_keys")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  entry JournalEntry @relation("JournalHistory", fields: [journalEntryId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)
+  selectedBy JournalEntry[] @relation("JournalCurrent")
+  provenance MemoryProvenance[]
+  jobs Job[]
+  @@unique([journalEntryId, ordinal])
+  @@unique([id, journalEntryId, userId])
+  @@index([userId, entryDate(sort: Desc), journalEntryId])
+  @@index([userId, journalEntryId, ordinal(sort: Desc)])
+  @@index([tagKeys], type: Gin)
+  @@map("journal_entry_versions")
+}
+
 generator client {
   provider     = "prisma-client"
   output       = "../src/generated/prisma"
@@ -191,6 +233,7 @@ enum GenerationStatus {
 }
 
 model User {
+  journalEntries JournalEntry[]
   goals Goal[]
   projects Project[]
   memoryGoalRelations MemoryGoalRelation[]
@@ -339,6 +382,9 @@ model GenerationAttempt {
 }
 
 model IdempotencyRecord {
+  journalEntryId String? @map("journal_entry_id") @db.Uuid
+  journalEntry JournalEntry? @relation(fields: [journalEntryId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)
+  @@index([userId, journalEntryId])
   goalId String? @map("goal_id") @db.Uuid
   projectId String? @map("project_id") @db.Uuid
   goal Goal? @relation(fields: [goalId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)
@@ -394,6 +440,7 @@ enum MemoryAuthorKind {
   @@map("memory_author_kind")
 }
 enum ProvenanceOrigin {
+  USER_JOURNAL
   USER_MESSAGE
   USER_CREATED
   USER_CORRECTION
@@ -467,6 +514,12 @@ model MemoryVersion {
   @@map("memory_versions")
 }
 model MemoryProvenance {
+  journalEntryId String? @map("journal_entry_id") @db.Uuid
+  journalEntryVersionId String? @map("journal_entry_version_id") @db.Uuid
+  journalEntry JournalEntry? @relation(fields: [journalEntryId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)
+  journalEntryVersion JournalEntryVersion? @relation(fields: [journalEntryVersionId, journalEntryId, userId], references: [id, journalEntryId, userId], onDelete: Restrict, onUpdate: Restrict)
+  @@index([userId, journalEntryId])
+  @@index([userId, journalEntryVersionId])
   id String @id @default(uuid(7)) @db.Uuid
   userId String @map("user_id") @db.Uuid
   memoryVersionId String @map("memory_version_id") @db.Uuid
@@ -486,6 +539,13 @@ model MemoryProvenance {
   @@map("memory_provenance")
 }
 model Job {
+  sourceJournalEntryId String? @map("source_journal_entry_id") @db.Uuid
+  sourceJournalEntryVersionId String? @map("source_journal_entry_version_id") @db.Uuid
+  sourceJournalRevision Int? @map("source_journal_revision")
+  journalEntry JournalEntry? @relation(fields: [sourceJournalEntryId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)
+  journalEntryVersion JournalEntryVersion? @relation(fields: [sourceJournalEntryVersionId, sourceJournalEntryId, userId], references: [id, journalEntryId, userId], onDelete: Restrict, onUpdate: Restrict)
+  @@unique([userId, type, sourceJournalEntryVersionId, promptVersion], map: "jobs_journal_logical_key")
+  @@index([userId, sourceJournalEntryId])
   sourceGoalId String? @map("source_goal_id") @db.Uuid
   sourceProjectId String? @map("source_project_id") @db.Uuid
   sourceGoal Goal? @relation(fields: [sourceGoalId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)

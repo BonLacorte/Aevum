@@ -304,6 +304,8 @@ export class MemoryService {
         id: p.id,
         originKind: p.originKind,
         messageId: p.messageId,
+        journalEntryId: p.journalEntryId,
+        journalEntryVersionId: p.journalEntryVersionId,
         conversationId: p.message?.conversationId ?? null,
         sourceExcerpt: p.sourceExcerpt,
         sourceStart: p.sourceStart,

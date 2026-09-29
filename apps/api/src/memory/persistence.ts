@@ -9,6 +9,13 @@ import { IdempotencyService } from '../core/idempotency.service';
 import { removeEvidence } from '../generation/evidence';
 
 export type Tx = Prisma.TransactionClient;
+export type MemoryOrigin = {
+  kind: ProvenanceOrigin;
+  messageId?: string;
+  journalEntryId?: string;
+  journalEntryVersionId?: string;
+  candidate?: Candidate;
+};
 export async function databaseNow(tx: Tx): Promise<Date> {
   const [row] = await tx.$queryRaw<
     { now: Date }[]
@@ -33,7 +40,7 @@ export async function appendVersion(
     | 'validUntil'
   >,
   authorKind: MemoryAuthorKind,
-  origin: { kind: ProvenanceOrigin; messageId?: string; candidate?: Candidate },
+  origin: MemoryOrigin,
 ) {
   // Active always holds the greatest allocated ordinal. Privacy cleanup deletes
   // the whole Memory if active loses support, so max+1 never reuses an ordinal.
@@ -68,13 +75,19 @@ export async function addProvenance(
   tx: Tx,
   userId: string,
   memoryVersionId: string,
-  origin: { kind: ProvenanceOrigin; messageId?: string; candidate?: Candidate },
+  origin: MemoryOrigin,
 ) {
   const c = origin.candidate;
   if (
-    origin.messageId &&
+    (origin.messageId || origin.journalEntryVersionId) &&
     (await tx.memoryProvenance.findFirst({
-      where: { userId, memoryVersionId, messageId: origin.messageId },
+      where: {
+        userId,
+        memoryVersionId,
+        ...(origin.messageId
+          ? { messageId: origin.messageId }
+          : { journalEntryVersionId: origin.journalEntryVersionId }),
+      },
     }))
   )
     return false;
@@ -84,6 +97,8 @@ export async function addProvenance(
       memoryVersionId,
       originKind: origin.kind,
       messageId: origin.messageId,
+      journalEntryId: origin.journalEntryId,
+      journalEntryVersionId: origin.journalEntryVersionId,
       sourceMessageRole: origin.messageId ? 'USER' : null,
       sourceExcerpt: c?.sourceExcerpt,
       sourceStart: c?.sourceStart,
@@ -144,7 +159,41 @@ export async function deleteSourceMemories(
   await tx.memoryProvenance.deleteMany({
     where: { userId, messageId: { in: messageIds } },
   });
-  for (const id of new Set(affected.map((v) => v.memoryId))) {
+  await cleanupUnsupportedMemories(
+    tx,
+    userId,
+    affected.map((v) => v.memoryId),
+    receipts,
+  );
+  // Also invalidate interpretation snapshots that included a deleted prior Message.
+  await revise(tx, userId);
+}
+export async function deleteJournalSupport(
+  tx: Tx,
+  userId: string,
+  journalEntryId: string,
+  receipts: IdempotencyService,
+) {
+  const affected = await tx.memoryVersion.findMany({
+    where: { userId, provenance: { some: { journalEntryId } } },
+    select: { memoryId: true },
+  });
+  await tx.memoryProvenance.deleteMany({ where: { userId, journalEntryId } });
+  await cleanupUnsupportedMemories(
+    tx,
+    userId,
+    affected.map((v) => v.memoryId),
+    receipts,
+  );
+  await revise(tx, userId);
+}
+async function cleanupUnsupportedMemories(
+  tx: Tx,
+  userId: string,
+  affected: string[],
+  receipts: IdempotencyService,
+) {
+  for (const id of new Set(affected)) {
     const m = await tx.memory.findUniqueOrThrow({
       where: { id },
       include: {
@@ -174,6 +223,4 @@ export async function deleteSourceMemories(
       });
     }
   }
-  // Also invalidate interpretation snapshots that included a deleted prior Message.
-  await revise(tx, userId);
 }

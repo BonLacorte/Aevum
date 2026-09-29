@@ -1,5 +1,7 @@
 # Journal Domain — Phase 7 / Set 21
 
+> Set 21 authority: [the approved implementation amendment](../decisions/phase-7-set-21-implementation-amendment.md) extends extraction to typed Journal entry/version sources. Exact source versions remain immutable; eligibility follows private materialRevision across tags-only saves. Material edits remove stale Journal support synchronously. Message v1 behavior remains unchanged.
+
 ## Purpose
 
 Journal is Aevum's deliberate long-form, user-authored capture surface. Chat remains the primary capture surface. Journal is canonical personal data and may serve as evidence for durable Memory.
@@ -11,6 +13,7 @@ Journal is Aevum's deliberate long-form, user-authored capture surface. Chat rem
 A JournalEntry is the stable conceptual record.
 
 Required conceptual fields:
+
 - id
 - userId
 - currentVersionId
@@ -25,6 +28,7 @@ Current user-visible state is represented by the current immutable JournalEntryV
 Each successful semantic save creates an immutable version.
 
 Each version snapshots:
+
 - entryDate (DATE)
 - nullable title
 - body
@@ -52,6 +56,7 @@ Canonical accepted Markdown is stored as the user supplied it after the specifie
 Initial Save atomically creates JournalEntry + version 1.
 
 Edit Save:
+
 - exact no-op after canonical comparison: no new version, no resource-version increment, no processing Job.
 - body/title/entryDate change: new immutable version, one Journal resource-version increment, stale Journal provenance cleanup, durable Memory extraction Job.
 - tags-only change: new immutable version and one resource-version increment, but no Memory extraction Job.
@@ -81,6 +86,7 @@ Create uses Idempotency-Key.
 PATCH and DELETE use X-Resource-Version.
 
 Lists:
+
 - order by entryDate DESC, updatedAt DESC, id DESC
 - filters limited to date range and tags
 - signed owner/filter-bound cursor
@@ -91,6 +97,7 @@ Lists:
 Journal deletion is permanent.
 
 Delete the canonical entry and all Journal versions only after privacy orchestration removes:
+
 - Journal-derived Memory provenance,
 - stale/current Journal extraction Jobs,
 - any derived Memory that loses its last surviving source,

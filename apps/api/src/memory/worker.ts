@@ -38,6 +38,10 @@ import {
   RECONCILIATION_PROMPT,
   EXTRACTION_VERSION,
   RECONCILIATION_VERSION,
+  JOURNAL_EXTRACTION_VERSION,
+  JOURNAL_RECONCILIATION_VERSION,
+  JOURNAL_EXTRACTION_PROMPT,
+  JOURNAL_RECONCILIATION_PROMPT,
 } from './prompts';
 import {
   addProvenance,
@@ -49,14 +53,39 @@ import {
 import { versionView } from './contracts';
 
 type Job = PersistedJob & {
-  sourceMessageId: string;
-  sourceMessageRole: 'USER';
   model: string;
   promptVersion: string;
   reconciliationPromptVersion: string;
   sourceTimezone: string;
   sourceLocale: string;
 };
+const sourceKind = (j: Job) =>
+  j.sourceJournalEntryId
+    ? ('USER_JOURNAL' as const)
+    : ('USER_MESSAGE' as const);
+const sourceOrigin = (j: Job, candidate?: Candidate) => ({
+  kind: sourceKind(j),
+  ...(j.sourceJournalEntryId
+    ? {
+        journalEntryId: j.sourceJournalEntryId,
+        journalEntryVersionId: j.sourceJournalEntryVersionId!,
+      }
+    : { messageId: j.sourceMessageId! }),
+  candidate,
+});
+const supports = (
+  p: { messageId: string | null; journalEntryVersionId?: string | null },
+  j: Job,
+) =>
+  j.sourceJournalEntryVersionId
+    ? p.journalEntryVersionId === j.sourceJournalEntryVersionId
+    : p.messageId === j.sourceMessageId;
+const extractionPrompt = (j: Job) =>
+  j.sourceJournalEntryId ? JOURNAL_EXTRACTION_PROMPT : EXTRACTION_PROMPT;
+const reconciliationPrompt = (j: Job) =>
+  j.sourceJournalEntryId
+    ? JOURNAL_RECONCILIATION_PROMPT
+    : RECONCILIATION_PROMPT;
 const tokens = (model: string, value: unknown) =>
   tokenCounter(model)(JSON.stringify(value)) + 128;
 @Injectable()
@@ -148,6 +177,31 @@ export class MemoryWorker
       },
     });
   }
+  async enqueueJournal(
+    tx: Tx,
+    userId: string,
+    entryId: string,
+    versionId: string,
+    revision: number,
+  ) {
+    const user = await tx.user.findUniqueOrThrow({ where: { id: userId } });
+    return tx.job.create({
+      data: {
+        userId,
+        sourceMessageRole: null,
+        sourceJournalEntryId: entryId,
+        sourceJournalEntryVersionId: versionId,
+        sourceJournalRevision: revision,
+        promptVersion: JOURNAL_EXTRACTION_VERSION,
+        reconciliationPromptVersion: JOURNAL_RECONCILIATION_VERSION,
+        model: this.env.model,
+        sourceTimezone: user.timezone,
+        sourceLocale: user.locale,
+        maxAttempts: this.env.attempts,
+        availableAt: await databaseNow(tx),
+      },
+    });
+  }
   async claim(userId?: string): Promise<Job | null> {
     return this.uow.retry(async (tx) => {
       const rows = await tx.$queryRaw<
@@ -205,20 +259,26 @@ export class MemoryWorker
     heartbeat.unref();
     try {
       if (
-        job.promptVersion !== EXTRACTION_VERSION ||
-        job.reconciliationPromptVersion !== RECONCILIATION_VERSION
+        job.promptVersion !==
+          (job.sourceJournalEntryId
+            ? JOURNAL_EXTRACTION_VERSION
+            : EXTRACTION_VERSION) ||
+        job.reconciliationPromptVersion !==
+          (job.sourceJournalEntryId
+            ? JOURNAL_RECONCILIATION_VERSION
+            : RECONCILIATION_VERSION)
       )
         throw new MemoryFailure('MEMORY_PROMPT_UNSUPPORTED');
       const input = await this.context(job);
       const raw = await this.extractor.extract(
-        { model: job.model, input: input.payload },
+        { model: job.model, input: input.payload, sourceKind: sourceKind(job) },
         signal,
       );
       const candidates = validateCandidates(
         raw,
         input.source.content,
         input.source.createdAt,
-        job.sourceTimezone,
+        job.sourceJournalEntryId ? 'UTC' : job.sourceTimezone,
         this.env,
       );
       for (let replan = 0; replan < 2; replan++) {
@@ -232,7 +292,7 @@ export class MemoryWorker
         const decisions = this.deterministic(
           candidates,
           snapshot.memories,
-          job.sourceMessageId,
+          job,
         );
         let selected = snapshot.memories;
         let plan: Decision[];
@@ -246,15 +306,15 @@ export class MemoryWorker
               status: m.status,
               resourceVersion: m.version,
               activeVersion: versionView(m.activeVersion!),
-              supportedByTarget: m.activeVersion!.provenance.some(
-                (p) => p.messageId === job.sourceMessageId,
+              supportedByTarget: m.activeVersion!.provenance.some((p) =>
+                supports(p, job),
               ),
             })),
           };
           // Matching is bounded by both count and tokens; never trim target/candidates.
           while (
             tokens(job.model, [
-              RECONCILIATION_PROMPT,
+              reconciliationPrompt(job),
               reconciliationSchema,
               payload,
             ]) > this.env.inputTokens &&
@@ -265,14 +325,15 @@ export class MemoryWorker
           }
           if (
             tokens(job.model, [
-              RECONCILIATION_PROMPT,
+              reconciliationPrompt(job),
               reconciliationSchema,
               payload,
             ]) > this.env.inputTokens
           )
             throw new MemoryFailure('MEMORY_INPUT_TOO_LARGE');
+          await this.context(job);
           const response = await this.reconciler.reconcile(
-            { model: job.model, input: payload },
+            { model: job.model, input: payload, sourceKind: sourceKind(job) },
             signal,
           );
           plan = this.validateDecisions(response, candidates, selected);
@@ -325,8 +386,33 @@ export class MemoryWorker
         }))
       )
         throw new MemoryFailure('MEMORY_LEASE_LOST');
+      if (job.sourceJournalEntryId) {
+        const v = await this.journalSource(tx, job);
+        const payload = {
+          target: {
+            content: v.body,
+            title: v.title,
+            entryDate: v.entryDate.toISOString().slice(0, 10),
+          },
+          timezone: job.sourceTimezone,
+          locale: job.sourceLocale,
+        };
+        if (
+          tokens(job.model, [
+            extractionPrompt(job),
+            extractionSchema(this.env),
+            payload,
+          ]) > this.env.inputTokens
+        )
+          throw new MemoryFailure('MEMORY_INPUT_TOO_LARGE');
+        return {
+          source: { content: v.body, createdAt: v.entryDate },
+          payload,
+          revision: user.memoryRevision,
+        };
+      }
       const source = await tx.message.findFirst({
-        where: { id: job.sourceMessageId, userId: job.userId, role: 'USER' },
+        where: { id: job.sourceMessageId!, userId: job.userId, role: 'USER' },
       });
       if (!source) throw new MemoryFailure('MEMORY_SOURCE_MISSING');
       const preceding = await tx.message.findMany({
@@ -374,6 +460,19 @@ export class MemoryWorker
       return { source, payload, revision: user.memoryRevision };
     });
   }
+  private async journalSource(tx: Tx, job: Job) {
+    const v = await tx.journalEntryVersion.findFirst({
+      where: {
+        id: job.sourceJournalEntryVersionId!,
+        journalEntryId: job.sourceJournalEntryId!,
+        userId: job.userId,
+        materialRevision: job.sourceJournalRevision!,
+        entry: { materialRevision: job.sourceJournalRevision! },
+      },
+    });
+    if (!v) throw new MemoryFailure('MEMORY_SOURCE_STALE');
+    return v;
+  }
   private async match(job: Job, candidates: Candidate[]) {
     return this.uow.retry(async (tx) => {
       await this.uow.lockUser(tx, job.userId);
@@ -400,7 +499,11 @@ export class MemoryWorker
         where: { userId: job.userId, id: { in: hits.map((h) => h.id) } },
         include: {
           activeVersion: {
-            include: { provenance: { select: { messageId: true } } },
+            include: {
+              provenance: {
+                select: { messageId: true, journalEntryVersionId: true },
+              },
+            },
           },
         },
       });
@@ -415,7 +518,7 @@ export class MemoryWorker
   private deterministic(
     candidates: Candidate[],
     memories: Matched[],
-    messageId: string,
+    job: Job,
   ): (Decision | null)[] {
     return candidates.map((c, candidateIndex) => {
       const m = memories.find(
@@ -432,9 +535,7 @@ export class MemoryWorker
       if (!m) return null;
       return {
         candidateIndex,
-        outcome: m.activeVersion!.provenance.some(
-          (p) => p.messageId === messageId,
-        )
+        outcome: m.activeVersion!.provenance.some((p) => supports(p, job))
           ? 'DUPLICATE'
           : 'SUPPORTS_EXISTING',
         targetMemoryId: m.id,
@@ -549,11 +650,17 @@ export class MemoryWorker
       if (
         !user ||
         user.status !== 'ACTIVE' ||
-        !(await tx.message.findFirst({
-          where: { id: job.sourceMessageId, userId: job.userId, role: 'USER' },
-        }))
+        (!job.sourceJournalEntryId &&
+          !(await tx.message.findFirst({
+            where: {
+              id: job.sourceMessageId!,
+              userId: job.userId,
+              role: 'USER',
+            },
+          })))
       )
         throw new MemoryFailure('MEMORY_SOURCE_MISSING');
+      if (job.sourceJournalEntryId) await this.journalSource(tx, job);
       if (user.memoryRevision !== revision) return false;
       for (const m of selected) {
         const live = await tx.memory.findFirst({
@@ -598,11 +705,14 @@ export class MemoryWorker
             continue;
           }
           const m = await tx.memory.create({ data: { userId: job.userId } });
-          await appendVersion(tx, job.userId, m.id, c, 'AI_EXTRACTION', {
-            kind: 'USER_MESSAGE',
-            messageId: job.sourceMessageId,
-            candidate: c,
-          });
+          await appendVersion(
+            tx,
+            job.userId,
+            m.id,
+            c,
+            'AI_EXTRACTION',
+            sourceOrigin(job, c),
+          );
           created.set(d.candidateIndex, m.id);
           if (d.supersedesMemoryId) {
             if (superseded.has(d.supersedesMemoryId))
@@ -639,22 +749,26 @@ export class MemoryWorker
           if (!m || m.status === 'SUPERSEDED')
             throw new MemoryFailure('INVALID_RECONCILIATION_OUTPUT', true);
           if (d.outcome === 'SUPPORTS_EXISTING')
-            await addProvenance(tx, job.userId, m.activeVersionId!, {
-              kind: 'USER_MESSAGE',
-              messageId: job.sourceMessageId,
-              candidate: c,
-            });
+            await addProvenance(
+              tx,
+              job.userId,
+              m.activeVersionId!,
+              sourceOrigin(job, c),
+            );
           else {
             if (
               m.status !== 'ACTIVE' ||
               m.activeVersion?.authorKind !== 'AI_EXTRACTION'
             )
               throw new MemoryFailure('INVALID_RECONCILIATION_OUTPUT', true);
-            await appendVersion(tx, job.userId, m.id, c, 'AI_EXTRACTION', {
-              kind: 'USER_MESSAGE',
-              messageId: job.sourceMessageId,
-              candidate: c,
-            });
+            await appendVersion(
+              tx,
+              job.userId,
+              m.id,
+              c,
+              'AI_EXTRACTION',
+              sourceOrigin(job, c),
+            );
           }
           await tx.memory.update({
             where: { id: m.id },
@@ -669,7 +783,14 @@ export class MemoryWorker
             include: {
               activeVersion: {
                 include: {
-                  provenance: { where: { messageId: job.sourceMessageId } },
+                  provenance: {
+                    where: job.sourceJournalEntryVersionId
+                      ? {
+                          journalEntryVersionId:
+                            job.sourceJournalEntryVersionId,
+                        }
+                      : { messageId: job.sourceMessageId! },
+                  },
                 },
               },
             },
@@ -703,5 +824,11 @@ export class MemoryWorker
 }
 type Matched = Memory & {
   activeVersion:
-    (MemoryVersion & { provenance: { messageId: string | null }[] }) | null;
+    | (MemoryVersion & {
+        provenance: {
+          messageId: string | null;
+          journalEntryVersionId?: string | null;
+        }[];
+      })
+    | null;
 };

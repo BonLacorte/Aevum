@@ -2,7 +2,12 @@ import { Inject, Injectable, Optional } from '@nestjs/common';
 import OpenAI from 'openai';
 import { MEMORY_ENV, type MemoryEnvironment } from './config';
 import { MemoryFailure, OUTCOMES, extractionSchema } from './domain';
-import { EXTRACTION_PROMPT, RECONCILIATION_PROMPT } from './prompts';
+import {
+  EXTRACTION_PROMPT,
+  RECONCILIATION_PROMPT,
+  JOURNAL_EXTRACTION_PROMPT,
+  JOURNAL_RECONCILIATION_PROMPT,
+} from './prompts';
 
 export const MEMORY_EXTRACTION_PROVIDER = Symbol('MEMORY_EXTRACTION_PROVIDER');
 export const MEMORY_RECONCILIATION_PROVIDER = Symbol(
@@ -10,6 +15,7 @@ export const MEMORY_RECONCILIATION_PROVIDER = Symbol(
 );
 export const MEMORY_FETCH = Symbol('MEMORY_FETCH');
 export interface MemoryProviderRequest {
+  sourceKind?: 'USER_MESSAGE' | 'USER_JOURNAL';
   model: string;
   input: unknown;
 }
@@ -75,8 +81,12 @@ export class OpenAIMemoryProvider
     return this.call(
       request,
       signal,
-      EXTRACTION_PROMPT,
-      'memory_extraction_v1',
+      request.sourceKind === 'USER_JOURNAL'
+        ? JOURNAL_EXTRACTION_PROMPT
+        : EXTRACTION_PROMPT,
+      request.sourceKind === 'USER_JOURNAL'
+        ? 'memory_extraction_v2'
+        : 'memory_extraction_v1',
       extractionSchema(this.env),
     );
   }
@@ -84,8 +94,12 @@ export class OpenAIMemoryProvider
     return this.call(
       request,
       signal,
-      RECONCILIATION_PROMPT,
-      'memory_reconciliation_v1',
+      request.sourceKind === 'USER_JOURNAL'
+        ? JOURNAL_RECONCILIATION_PROMPT
+        : RECONCILIATION_PROMPT,
+      request.sourceKind === 'USER_JOURNAL'
+        ? 'memory_reconciliation_v2'
+        : 'memory_reconciliation_v1',
       {
         ...reconciliationSchema,
         properties: {

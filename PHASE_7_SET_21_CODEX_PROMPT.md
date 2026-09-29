@@ -34,6 +34,7 @@ approved amendment > root SDD > feature/domain spec > approved decision/ADR > AG
 Do not silently resolve a material mismatch.
 
 If implementation inspection reveals a material ambiguity:
+
 1. state it;
 2. explain impact;
 3. give concrete options;
@@ -41,6 +42,7 @@ If implementation inspection reveals a material ambiguity:
 5. stop only the affected work.
 
 In particular, **do not invent**:
+
 - the exact Unicode normalization algorithm for Journal-tag duplicate comparison if no repository convention already establishes it;
 - a new Tag domain;
 - new Journal lifecycle states;
@@ -56,6 +58,7 @@ Produce a concrete implementation plan covering all of the following.
 ### 1. Repository baseline
 
 Verify and report:
+
 - current HEAD and working-tree state;
 - Set 20 committed state;
 - current migration count;
@@ -66,6 +69,7 @@ Verify and report:
 ### 2. Exact Prisma/schema design
 
 Propose the precise schema for:
+
 - `JournalEntry`;
 - `JournalEntryVersion`;
 - exact current-version pointer/integrity strategy;
@@ -77,6 +81,7 @@ Propose the precise schema for:
 - tag storage.
 
 For tags, inspect whether PostgreSQL array, JSON, normalized child rows, or another existing repository-supported structure best satisfies:
+
 - set semantics;
 - preserved display spelling;
 - normalized duplicate comparison;
@@ -93,6 +98,7 @@ Propose exact CHECK constraints, unique constraints, restrictive/cascade behavio
 Propose additive migration steps from the current Set 20 schema.
 
 Address:
+
 - fresh installs;
 - populated Set 20 upgrade;
 - current-version integrity;
@@ -108,11 +114,13 @@ State whether one additive migration is sufficient. If not, explain why that is 
 ### 4. REST/OpenAPI contracts
 
 Define exact endpoints and DTOs for:
+
 - list/create/detail/update/delete;
 - version history;
 - historical version inspection if needed for the UI.
 
 Address:
+
 - Idempotency-Key;
 - X-Resource-Version;
 - strict unknown-field rejection;
@@ -132,15 +140,18 @@ Verify actual repository pagination/default/max conventions rather than assuming
 Give step-by-step transaction plans for:
 
 **Initial Save**
+
 - entry + first version;
 - idempotency receipt;
 - Memory extraction Job scheduling.
 
 **No-op edit Save**
+
 - canonical comparison;
 - no version/resource-version/Job mutation.
 
 **Material edit**
+
 - version creation/current swap;
 - resource-version increment;
 - older Journal provenance removal;
@@ -149,6 +160,7 @@ Give step-by-step transaction plans for:
 - current-version extraction scheduling.
 
 **Tags-only edit**
+
 - new immutable Journal version;
 - resource-version increment;
 - no provenance removal;
@@ -161,10 +173,12 @@ Explain lock ordering and race handling.
 Inspect the existing provenance model and propose exact typed Journal source fields/relationships.
 
 Journal provenance must preserve:
+
 - conceptual JournalEntry;
 - exact JournalEntryVersion.
 
 Address:
+
 - same-owner integrity;
 - uniqueness;
 - source excerpts/evidence positions if existing provenance requires them;
@@ -177,10 +191,12 @@ Address:
 Inspect the current Job shape and worker.
 
 Propose exact schema/checks/indexes and code changes so an extraction Job targets exactly one source:
+
 - USER Message, or
 - current JournalEntryVersion.
 
 Address:
+
 - pending coalescing;
 - rapid consecutive edits;
 - processing-source staleness;
@@ -195,6 +211,7 @@ Address:
 ### 8. Source correction and deletion races
 
 Give explicit race analysis for:
+
 - edit vs pending extraction;
 - edit vs already-dispatched extraction;
 - edit vs reconciliation persistence;
@@ -211,6 +228,7 @@ No stale result may resurrect deleted/corrected source effects.
 ### 9. Frontend
 
 Plan `/journal`:
+
 - list;
 - create;
 - detail;
@@ -231,6 +249,7 @@ Do not add server autosave or persistent local drafts.
 ### 10. Testing and migration validation
 
 Specify unit/integration/frontend/browser tests for at least:
+
 - owner isolation;
 - strict validation;
 - date/timezone default;
@@ -270,6 +289,7 @@ State whether any dependency is needed. Default expectation: **no new dependency
 Call out all material ambiguities discovered during repository inspection.
 
 At minimum verify whether these are fully determined by current code/specs:
+
 - exact tag normalization algorithm;
 - exact tag persistence representation;
 - exact current Journal version integrity mechanism;
@@ -288,6 +308,7 @@ End by explicitly stating that implementation has not started and that no Set 22
 ## Hard boundaries
 
 Set 21 must not add:
+
 - Journal SearchDocument indexing;
 - unified Search Journal results;
 - Journal RAG/GenerationEvidence/Sources;

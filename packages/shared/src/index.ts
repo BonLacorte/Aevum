@@ -26,3 +26,4 @@ export type {
 } from './chat';
 export * from './goals-projects';
 export * from './knowledge-surfaces';
+export * from './journal';

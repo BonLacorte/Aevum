@@ -7,6 +7,7 @@ Primary route: `/journal`.
 ## Required user flows
 
 ### Journal list
+
 - newest entryDate first, then updatedAt, then id;
 - date-range filters;
 - tag filters;
@@ -15,6 +16,7 @@ Primary route: `/journal`.
 - create-entry action.
 
 ### Create
+
 - optional title;
 - entryDate, defaulted by server semantics;
 - required Markdown body;
@@ -25,6 +27,7 @@ Primary route: `/journal`.
 - no persistent local draft storage.
 
 ### Detail
+
 - render title/date/body/tags;
 - safe Markdown;
 - show current processing state;
@@ -32,6 +35,7 @@ Primary route: `/journal`.
 - edit and permanent delete actions.
 
 ### Edit
+
 - preserve an unsaved in-memory draft while the editor is mounted;
 - explicit Save;
 - X-Resource-Version concurrency handling;
@@ -40,12 +44,14 @@ Primary route: `/journal`.
 - exact no-op Save must not manufacture a version or Job.
 
 ### Version history
+
 - list immutable saved versions with saved timestamp/ordinal;
 - permit inspection of historical snapshots;
 - no editing/deleting of historical versions;
 - no special Revert action in Set 21.
 
 ### Delete
+
 - explicit permanent-deletion confirmation;
 - explain that the Journal entry and its saved versions are removed;
 - do not expose internal provenance/Job mechanics in ordinary confirmation copy.
@@ -57,6 +63,7 @@ Journal UI should reuse the existing Memory-processing concepts and error vocabu
 A successfully saved Journal entry remains saved even if extraction fails later.
 
 The UI must clearly distinguish:
+
 - saving the Journal entry,
 - asynchronous Memory processing.
 
@@ -75,6 +82,7 @@ Duplicate handling must match the approved server normalization behavior.
 ## Responsive and accessibility requirements
 
 Validate:
+
 - desktop and mobile layouts;
 - keyboard focus;
 - dialogs;
@@ -86,6 +94,7 @@ Validate:
 ## Explicit exclusions
 
 No:
+
 - templates/prompts;
 - mood tracking;
 - streaks;

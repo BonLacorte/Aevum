@@ -31,12 +31,19 @@ import type { AuthContext } from '../src/auth/auth-context';
 import { AI_PROVIDER, type AIProvider } from '../src/generation/ai-provider';
 import { FakeAIProvider } from './fake-ai-provider';
 import { GoalsProjectsService } from '../src/goals-projects/service';
+import { FakeMemoryProvider } from './fake-memory-provider';
+import {
+  MEMORY_EXTRACTION_PROVIDER,
+  MEMORY_RECONCILIATION_PROVIDER,
+} from '../src/memory/provider';
+import { JournalService } from '../src/journal/service';
 
 export async function searchFixture(
   override: Partial<SearchEnvironment> = {},
   provider: EmbeddingProvider = new FakeEmbeddingProvider(),
   chatProvider: AIProvider = new FakeAIProvider(),
   settings: Partial<Environment> = {},
+  memoryProvider = new FakeMemoryProvider(),
 ) {
   const environment = {
     ...readEnvironment({
@@ -64,6 +71,10 @@ export async function searchFixture(
     .useValue(provider)
     .overrideProvider(AI_PROVIDER)
     .useValue(chatProvider)
+    .overrideProvider(MEMORY_EXTRACTION_PROVIDER)
+    .useValue(memoryProvider)
+    .overrideProvider(MEMORY_RECONCILIATION_PROVIDER)
+    .useValue(memoryProvider)
     .compile();
   const app = mod.createNestApplication({ logger: false });
   configureApp(app, environment);
@@ -137,6 +148,10 @@ export async function searchFixture(
   }
   async function close() {
     for (const auth of owners) {
+      for (const e of await db.journalEntry.findMany({
+        where: { userId: auth.userId },
+      }))
+        await app.get(JournalService).remove(auth, e.id, String(e.version));
       for (const p of await db.project.findMany({
         where: { userId: auth.userId },
       }))

@@ -50,7 +50,7 @@ export function addMemoryOpenApi(doc: OpenAPIObject) {
     id: str,
     originKind: {
       ...str,
-      enum: ['USER_MESSAGE', 'USER_CREATED', 'USER_CORRECTION'],
+      enum: ['USER_MESSAGE', 'USER_JOURNAL', 'USER_CREATED', 'USER_CORRECTION'],
     },
     messageId: nullable,
     conversationId: nullable,

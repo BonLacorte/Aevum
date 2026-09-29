@@ -26,7 +26,10 @@ export interface MemoryView {
 }
 export interface ProvenanceView {
   id: string;
-  originKind: 'USER_MESSAGE' | 'USER_CREATED' | 'USER_CORRECTION';
+  originKind:
+    'USER_MESSAGE' | 'USER_JOURNAL' | 'USER_CREATED' | 'USER_CORRECTION';
+  journalEntryId?: string | null;
+  journalEntryVersionId?: string | null;
   messageId: string | null;
   conversationId: string | null;
   sourceExcerpt: string | null;

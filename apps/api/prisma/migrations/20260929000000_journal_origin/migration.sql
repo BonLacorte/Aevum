@@ -1,0 +1,1 @@
+ALTER TYPE provenance_origin ADD VALUE 'USER_JOURNAL';

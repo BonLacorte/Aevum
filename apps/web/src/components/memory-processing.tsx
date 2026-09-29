@@ -6,11 +6,16 @@ export function MemoryProcessing({
   messageId,
   initial,
   onError,
+  basePath,
+  retryPath,
 }: {
   messageId: string;
   initial: Processing;
   onError?: (e: unknown) => void;
+  basePath?: string;
+  retryPath?: string;
 }) {
+  const endpoint = basePath ?? `/messages/${messageId}/memory-processing`;
   const [state, setState] = useState(initial),
     [notice, setNotice] = useState(''),
     [busy, setBusy] = useState(false),
@@ -24,7 +29,7 @@ export function MemoryProcessing({
     const poll = async () => {
       try {
         const result = await json<{ processing: Processing | null }>(
-          `/messages/${messageId}/memory-processing`,
+          endpoint,
           controller.signal,
         );
         if (controller.signal.aborted) return;
@@ -49,12 +54,10 @@ export function MemoryProcessing({
       controller.abort();
       clearTimeout(timer);
     };
-  }, [messageId, state.status, onError]);
+  }, [endpoint, state.status, onError]);
   async function refresh() {
     try {
-      const r = await json<{ processing: Processing | null }>(
-        `/messages/${messageId}/memory-processing`,
-      );
+      const r = await json<{ processing: Processing | null }>(endpoint);
       if (r.processing) setState(r.processing);
       setNotice('');
     } catch (e) {
@@ -69,7 +72,7 @@ export function MemoryProcessing({
       if (retryKey.current?.version !== state.version)
         retryKey.current = { version: state.version, key: crypto.randomUUID() };
       const response = await mutate(
-        `/messages/${messageId}/memory-processing/retry`,
+        retryPath ?? `${endpoint}/retry`,
         'POST',
         {},
         {

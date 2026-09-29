@@ -1,6 +1,6 @@
 # Aevum — Specification-Driven Development Specification
 
-> Phase 6 / Set 20: [DEC-516–575](specs/decisions/phase-6-set-20-decisions.md) and the [implementation amendment](specs/decisions/phase-6-set-20-implementation-amendment.md) authorize Goal/Project indexing, RAG/Sources, unified Search, provider-free Today and limited Timeline. This supersedes earlier scope deferrals below. No Set 21 work or real provider calls are authorized.
+> Phase 7 / Set 21: [DEC-576–635](specs/decisions/phase-7-set-21-decisions.md) and the [implementation amendment](specs/decisions/phase-7-set-21-implementation-amendment.md) authorize canonical Journal capture, immutable versions, Journal-local tags and shared Memory processing. Material revision fences extraction across tags-only saves. No direct Journal retrieval integration, Set 22 work or real provider calls are authorized. Earlier phase numbering and conflicting Journal wording are superseded.
 
 > Phase 6 / Set 19: [DEC-456–515](specs/decisions/phase-6-set-19-decisions.md) and the [implementation amendment](specs/decisions/phase-6-set-19-implementation-amendment.md) establish canonical Goals/Projects and manual Memory relations. Every Project requires exactly one same-owner Goal.
 
@@ -390,20 +390,9 @@ Journal entries participate in memory extraction.
 
 ### 13.1 Tags
 
-Journal tags are normalized, reusable, user-scoped entities.
+Journal tags are manual metadata snapshots on immutable JournalEntryVersion records, stored as paired display tags and normalized comparison keys. There is no standalone Tag entity or Tag CRUD. Display spelling is trimmed; comparison uses NFKC, trim, collapsed Unicode whitespace and JavaScript lowercase. Tags have set semantics under the approved Set 21 amendment.
 
-A conceptual model is:
-
-```text
-Tag
-- id
-- userId
-- name
-
-JournalEntryTag
-- journalEntryId
-- tagId
-```
+JournalEntry selects exactly one immutable current version. Explicit material edits (body, title, entryDate) advance private materialRevision and synchronously remove older Journal support before fresh extraction. Tags-only saves create history without invalidating the same material processing lineage. Journal has no archive or other lifecycle state in Set 21.
 
 ---
 
@@ -1086,7 +1075,7 @@ Aevum must not retain derived knowledge when all supporting sources have been pe
 
 ### 38.3 Archive semantics
 
-Archiving Conversation or Journal content is organizational only and does not necessarily exclude it from retrieval.
+Archiving Conversation content is organizational only and does not necessarily exclude it from retrieval. Journal has no archive state in Set 21 (DEC-609).
 
 Archiving a Memory excludes that Memory from normal retrieval.
 
@@ -1428,7 +1417,7 @@ These should be resolved in later SDD amendments or feature specifications.
 - **DEC-060** — Permanent Memory deletion removes Memory-derived artifacts but not source.
 - **DEC-061** — Delete source provenance; delete derived Memory when last source disappears.
 - **DEC-062** — Conversation/Journal deletion obeys provenance cascade.
-- **DEC-063** — Conversation/Journal archive is organizational; Memory archive excludes normal retrieval.
+- **DEC-063** — Conversation archive is organizational; Memory archive excludes normal retrieval. Journal archive wording is superseded by DEC-609.
 - **DEC-064** — Encryption in transit/at rest and secure secret/session handling; no field-level encryption requirement.
 - **DEC-065** — LLM data minimization.
 - **DEC-066** — Secrets/credentials do not deliberately become durable Memories.
@@ -1443,7 +1432,7 @@ These should be resolved in later SDD amendments or feature specifications.
 - **DEC-072** — V1 does not support multiple OAuth identities per user.
 - **DEC-073** — Generated/renameable conversation title.
 - **DEC-074** — Assistant messages persist used evidence references.
-- **DEC-075** — Normalized user-scoped Journal tags.
+- **DEC-075** — Journal-local tag snapshots; standalone tag-entity wording is superseded by DEC-589–593 and the Set 21 amendment.
 - **DEC-076** — Correction = MemoryVersion; life change = new/superseding Memory.
 - **DEC-077** — Memory states: ACTIVE, ARCHIVED, SUPERSEDED; permanent delete removes row.
 - **DEC-078** — Referentially valid typed provenance.

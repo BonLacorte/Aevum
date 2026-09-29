@@ -1,5 +1,7 @@
 # Journal ↔ Memory Provenance Architecture — Phase 7 / Set 21
 
+> Set 21 authority: [the approved implementation amendment](../decisions/phase-7-set-21-implementation-amendment.md) extends extraction to typed Journal entry/version sources. Exact source versions remain immutable; eligibility follows private materialRevision across tags-only saves. Material edits remove stale Journal support synchronously. Message v1 behavior remains unchanged.
+
 ## Core invariant
 
 Journal is canonical user-authored evidence. Memory derived from Journal must always be traceable to the exact immutable saved Journal version that supported it.
@@ -32,6 +34,7 @@ If scheduling cannot durably commit with the save, the save must not falsely rep
 ## Journal extraction context
 
 The Memory extractor receives:
+
 - exact saved body,
 - optional title,
 - entryDate,
@@ -46,6 +49,7 @@ entryDate may ground relative wording but may not invent unsupported temporal pr
 A Journal extraction Job binds to the exact JournalEntry and JournalEntryVersion that were current when scheduled.
 
 Before provider dispatch and before committing extraction/reconciliation effects, validate:
+
 - JournalEntry still exists;
 - JournalEntryVersion still exists;
 - version still belongs to the entry;
@@ -59,6 +63,7 @@ A provider response that becomes stale after dispatch must fail the final fence 
 ## Rapid edits
 
 When a newer Journal version is saved:
+
 - obsolete pending extraction work for older versions should be coalesced/marked stale without consuming provider calls;
 - processing work may finish transport but cannot commit stale effects after source fencing;
 - only the latest intended current version may create new Journal-derived Memory support.
@@ -66,6 +71,7 @@ When a newer Journal version is saved:
 ## Provenance semantics
 
 MemoryProvenance must identify:
+
 - conceptual JournalEntry,
 - exact JournalEntryVersion.
 
@@ -89,6 +95,7 @@ Tags-only edits do not remove Journal provenance and do not schedule re-extracti
 ## Failed extraction
 
 If extraction/reconciliation later fails:
+
 - the Journal save remains canonical;
 - removed stale provenance stays removed;
 - deleted unsupported Memories are not resurrected;
@@ -98,6 +105,7 @@ If extraction/reconciliation later fails:
 ## Permanent Journal deletion
 
 Deletion must:
+
 - respect owner and X-Resource-Version rules;
 - invalidate/cancel active Journal extraction work as supported by current Job semantics;
 - remove Journal-derived provenance before restrictive source deletion;

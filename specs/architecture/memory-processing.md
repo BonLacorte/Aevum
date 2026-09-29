@@ -1,5 +1,7 @@
 # Memory Processing Architecture
 
+> Set 21 authority: [the approved implementation amendment](../decisions/phase-7-set-21-implementation-amendment.md) extends extraction to typed Journal entry/version sources. Exact source versions remain immutable; eligibility follows private materialRevision across tags-only saves. Material edits remove stale Journal support synchronously. Message v1 behavior remains unchanged.
+
 **Status:** Approved for Phase 3
 
 ## Flow

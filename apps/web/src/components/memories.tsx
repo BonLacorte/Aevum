@@ -400,7 +400,7 @@ export function Memories() {
               <Markdown>{selected.activeVersion.content}</Markdown>
               <p>
                 {selected.activeVersion.authorKind === 'AI_EXTRACTION'
-                  ? 'Extracted from your Message'
+                  ? 'Extracted from your writing'
                   : selected.activeVersion.authorKind === 'USER_CREATED'
                     ? 'Added by you'
                     : 'Corrected by you'}{' '}
@@ -632,6 +632,18 @@ function Provenance({
                         : ''}
                     </p>
                   )}
+                </>
+              ) : p.originKind === 'USER_JOURNAL' ? (
+                <>
+                  <span>Saved Journal version</span>
+                  {p.sourceExcerpt && (
+                    <blockquote>{p.sourceExcerpt}</blockquote>
+                  )}
+                  <Link
+                    href={`/journal?entry=${p.journalEntryId}&version=${p.journalEntryVersionId}`}
+                  >
+                    Open source Journal version
+                  </Link>
                 </>
               ) : p.originKind === 'USER_CREATED' ? (
                 'Explicitly added by you'

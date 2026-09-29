@@ -5,6 +5,7 @@ export function KnowledgeNav() {
       <Link href="/today">Today</Link>
       <Link href="/">Chat</Link>
       <Link href="/memories">Memories</Link>
+      <Link href="/journal">Journal</Link>
       <Link href="/goals">Goals</Link>
       <Link href="/projects">Projects</Link>
       <Link href="/timeline">Timeline</Link>

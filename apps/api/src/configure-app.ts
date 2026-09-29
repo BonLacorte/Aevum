@@ -70,6 +70,7 @@ export function configureApp(
       .build();
     const document = SwaggerModule.createDocument(app, configuration);
     addMemoryOpenApi(document);
+    addJournalOpenApi(document);
     addGoalsProjectsOpenApi(document);
     document.components ??= {};
     document.components.schemas ??= {};
@@ -125,3 +126,4 @@ export function configureApp(
     });
   }
 }
+import { addJournalOpenApi } from './journal/openapi';
