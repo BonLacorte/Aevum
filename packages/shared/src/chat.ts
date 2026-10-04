@@ -63,7 +63,20 @@ export type RetrievalStatus = 'COMPLETED' | 'DEGRADED' | 'UNAVAILABLE';
 export type RetrievalMode = 'HYBRID' | 'LEXICAL_ONLY' | 'NONE';
 export interface ResponseSource {
   label: string;
-  kind: 'MEMORY' | 'MESSAGE' | 'GOAL' | 'PROJECT';
+  kind: 'MEMORY' | 'MESSAGE' | 'GOAL' | 'PROJECT' | 'JOURNAL';
+  journalEntryId?: string | null;
+  journalEntryVersionId?: string | null;
+  journalMaterialRevision?: number | null;
+  journalPartial?: boolean | null;
+  journalBodyStart?: number | null;
+  journalBodyEnd?: number | null;
+  journalSnapshot?: {
+    kind: 'JOURNAL';
+    entryDate: string;
+    title: string | null;
+    body: string;
+    partial: boolean;
+  } | null;
   goalId?: string | null;
   projectId?: string | null;
   resourceVersion?: number | null;

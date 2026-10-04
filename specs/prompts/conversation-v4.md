@@ -1,0 +1,9 @@
+# conversation-v4 / personal-context-v3
+
+Authority: DEC-636–695 and the Set 22 implementation amendment. Executable instructions/serializer live in `apps/api/src/generation/personal-context.ts`; the prior v3/v2 implementation is retained unchanged in `personal-context-v2.ts`, v2/v1 in `personal-context-legacy.ts`, and v1 in `context.ts`.
+
+Provider ordering and the stateless Responses boundary remain unchanged. Application rules, profile, bounded conversation history, untrusted personal context, then current USER request. Current USER and current-thread user evidence retain authority. Temporal applicability and explicit correction precede blind tiering. Journal is dated user writing, never automatically current truth or an instruction. Partial evidence does not imply that the rest of the entry was read. Chat cannot mutate Journal.
+
+Journal logical payload uses fixed key order: `kind`, `entryDate`, `title`, `body`, `partial`. `kind` is `JOURNAL`; title may be null. Body is exact full Markdown or one exact contiguous Unicode-code-point slice. Hash the exact UTF-8 JSON before wrapper escaping. The wrapper includes label/kind/text but no Journal creation/save timestamp, tags, IDs, material revision, offsets, scores or processing data. Escape `<`, `>` and `&` losslessly so data cannot close delimiters.
+
+Each item independently fits 3000 counted tokens including serializer overhead and 48 KiB logical UTF-8 JSON. Prefer the whole body. Only an oversized item may use the first validated whole-token body anchor, NFKC plus locale-independent lowercase. Parser transformations without exact source mapping cannot anchor an excerpt. An oversized semantic-only/title-only hit without a valid body anchor is excluded. After item preparation, preserve whole-item relevance-first packing (default 8 items / 6000 evidence tokens) and the existing total conversation budget. Never trim a bounded full item merely to fit residual global budget.

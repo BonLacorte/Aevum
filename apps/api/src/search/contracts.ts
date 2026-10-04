@@ -12,7 +12,7 @@ export class SearchQuery extends PageQuery {
   @ApiPropertyOptional({
     type: String,
     description:
-      'Comma-separated MEMORY, MESSAGE, GOAL, PROJECT; omitted means all.',
+      'Comma-separated MEMORY, MESSAGE, GOAL, PROJECT, JOURNAL; omitted means all.',
   })
   @ValidateIf((_, v) => v !== undefined)
   @IsString()
@@ -62,6 +62,7 @@ export function searchFilters(q: SearchQuery) {
     'MESSAGE',
     'GOAL',
     'PROJECT',
+    'JOURNAL',
   ] as const);
   for (const [kind, filter] of [
     ['MEMORY', q.memoryStatuses],
@@ -98,10 +99,12 @@ export function searchFilters(q: SearchQuery) {
   } satisfies Partial<RetrievalRequest>;
 }
 export class SearchResultDto {
-  @ApiProperty({ enum: ['MEMORY', 'MESSAGE', 'GOAL', 'PROJECT'] })
+  @ApiProperty({ enum: ['MEMORY', 'MESSAGE', 'GOAL', 'PROJECT', 'JOURNAL'] })
   kind!: string;
   @ApiProperty({ type: String, format: 'uuid' }) id!: string;
-  @ApiProperty({ type: String }) title!: string;
+  @ApiProperty({ type: String, nullable: true }) title!: string | null;
+  @ApiPropertyOptional({ type: String, format: 'date' }) entryDate?: string;
+  @ApiPropertyOptional({ type: [String] }) tags?: string[];
   @ApiProperty({ type: String }) snippet!: string;
   @ApiProperty({ type: String, nullable: true }) status!: string | null;
   @ApiProperty({ enum: ['USER', 'ASSISTANT'], nullable: true }) role!:

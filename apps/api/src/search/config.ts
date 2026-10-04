@@ -1,18 +1,23 @@
 export const SEARCH_ENV = Symbol('SEARCH_ENV');
 export const INDEX_VERSION = 'search-document-v1';
 export const GOAL_PROJECT_INDEX_VERSION = 'goal-project-search-document-v1';
+export const JOURNAL_INDEX_VERSION = 'journal-search-document-v1';
 export const sourceIndexVersion = (source: {
+  journalEntryId?: string | null;
+  sourceJournalEntryId?: string | null;
   goalId?: string | null;
   projectId?: string | null;
   sourceGoalId?: string | null;
   sourceProjectId?: string | null;
 }) =>
-  source.goalId ||
-  source.projectId ||
-  source.sourceGoalId ||
-  source.sourceProjectId
-    ? GOAL_PROJECT_INDEX_VERSION
-    : INDEX_VERSION;
+  source.journalEntryId || source.sourceJournalEntryId
+    ? JOURNAL_INDEX_VERSION
+    : source.goalId ||
+        source.projectId ||
+        source.sourceGoalId ||
+        source.sourceProjectId
+      ? GOAL_PROJECT_INDEX_VERSION
+      : INDEX_VERSION;
 export function readSearchEnvironment(source: NodeJS.ProcessEnv) {
   const n = (key: string, fallback: number, min = 1, max = 1_000_000) => {
     const value = Number(source[`AEVUM_SEARCH_${key}`] ?? fallback);

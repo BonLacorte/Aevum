@@ -2,6 +2,7 @@ import type { Prisma, MessageRole } from '../generated/prisma/client';
 import { sourceIndexVersion } from './config';
 type Tx = Prisma.TransactionClient;
 export type IndexSource = {
+  journalEntryId?: string;
   memoryId?: string;
   messageId?: string;
   goalId?: string;
@@ -9,14 +10,24 @@ export type IndexSource = {
   role?: MessageRole;
 } & (
   | {
-      memoryId: string;
+      journalEntryId: string;
+      memoryId?: never;
       messageId?: never;
       goalId?: never;
       projectId?: never;
       role?: never;
     }
   | {
+      memoryId: string;
+      messageId?: never;
+      goalId?: never;
+      projectId?: never;
+      journalEntryId?: never;
+      role?: never;
+    }
+  | {
       messageId: string;
+      journalEntryId?: never;
       role: MessageRole;
       memoryId?: never;
       goalId?: never;
@@ -27,6 +38,7 @@ export type IndexSource = {
       memoryId?: never;
       messageId?: never;
       projectId?: never;
+      journalEntryId?: never;
       role?: never;
     }
   | {
@@ -34,6 +46,7 @@ export type IndexSource = {
       memoryId?: never;
       messageId?: never;
       goalId?: never;
+      journalEntryId?: never;
       role?: never;
     }
 );
@@ -47,6 +60,7 @@ export async function enqueueReindex(
     userId,
     type: 'REINDEX_SEARCH_DOCUMENT' as const,
     status: 'PENDING' as const,
+    sourceJournalEntryId: source.journalEntryId ?? null,
     sourceMemoryId: source.memoryId ?? null,
     sourceMessageId: source.messageId ?? null,
     sourceGoalId: source.goalId ?? null,

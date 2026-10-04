@@ -181,7 +181,26 @@ export class GoalProjectSnapshotDto {
   @ApiPropertyOptional({ type: String, nullable: true, format: 'date' })
   targetDate?: string | null;
 }
+export class JournalEvidenceSnapshotDto {
+  @ApiProperty({ enum: ['JOURNAL'] }) kind!: 'JOURNAL';
+  @ApiProperty({ type: String, format: 'date' }) entryDate!: string;
+  @ApiProperty({ type: String, nullable: true }) title!: string | null;
+  @ApiProperty({ type: String }) body!: string;
+  @ApiProperty({ type: Boolean }) partial!: boolean;
+}
 export class ResponseSourceDto {
+  @ApiProperty({ type: String, nullable: true }) journalEntryId!: string | null;
+  @ApiProperty({ type: String, nullable: true }) journalEntryVersionId!:
+    string | null;
+  @ApiProperty({ type: Number, nullable: true }) journalMaterialRevision!:
+    number | null;
+  @ApiProperty({ type: Boolean, nullable: true }) journalPartial!:
+    boolean | null;
+  @ApiProperty({ type: Number, nullable: true }) journalBodyStart!:
+    number | null;
+  @ApiProperty({ type: Number, nullable: true }) journalBodyEnd!: number | null;
+  @ApiProperty({ type: JournalEvidenceSnapshotDto, nullable: true })
+  journalSnapshot!: JournalEvidenceSnapshotDto | null;
   @ApiProperty({ type: String, nullable: true }) goalId!: string | null;
   @ApiProperty({ type: String, nullable: true }) projectId!: string | null;
   @ApiProperty({ type: Number, nullable: true }) resourceVersion!:
@@ -192,7 +211,7 @@ export class ResponseSourceDto {
   @ApiProperty({ type: GoalProjectSnapshotDto, nullable: true })
   snapshot!: GoalProjectSnapshotDto | null;
   @ApiProperty({ type: String }) label!: string;
-  @ApiProperty({ enum: ['MEMORY', 'MESSAGE', 'GOAL', 'PROJECT'] })
+  @ApiProperty({ enum: ['MEMORY', 'MESSAGE', 'GOAL', 'PROJECT', 'JOURNAL'] })
   kind!: string;
   @ApiProperty({ type: String }) text!: string;
   @ApiProperty({ type: String, format: 'date-time' }) createdAt!: string;

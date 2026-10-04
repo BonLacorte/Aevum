@@ -1,3 +1,5 @@
+import { enqueueReindex } from '../search/scheduling';
+import { invalidateEvidence, removeEvidence } from '../generation/evidence';
 import { Inject, Injectable } from '@nestjs/common';
 import { journalTags } from '@aevum/shared';
 import type { AuthContext } from '../auth/auth-context';
@@ -117,6 +119,7 @@ export class JournalService {
             where: { id: entry.id },
             data: { currentVersionId: version.id },
           });
+          await enqueueReindex(tx, auth.userId, { journalEntryId: entry.id });
           await this.worker.enqueueJournal(
             tx,
             auth.userId,
@@ -174,6 +177,8 @@ export class JournalService {
         },
       });
       if (material) {
+        await invalidateEvidence(tx, auth.userId, { journalEntryId: id });
+        await enqueueReindex(tx, auth.userId, { journalEntryId: id });
         await deleteJournalSupport(tx, auth.userId, id, this.receipts);
         await tx.job.updateMany({
           where: {
@@ -201,9 +206,13 @@ export class JournalService {
     return this.uow.run(auth, async (tx) => {
       const e = await this.owned(tx, auth.userId, id);
       assertVersion(e.version, version);
+      await removeEvidence(tx, auth.userId, { journalEntryId: id });
       await deleteJournalSupport(tx, auth.userId, id, this.receipts);
       await tx.job.deleteMany({
         where: { userId: auth.userId, sourceJournalEntryId: id },
+      });
+      await tx.searchDocument.deleteMany({
+        where: { userId: auth.userId, journalEntryId: id },
       });
       await this.receipts.retire(tx, auth.userId, { journalEntryId: id });
       await tx.journalEntry.update({

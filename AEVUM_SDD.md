@@ -1,6 +1,8 @@
 # Aevum — Specification-Driven Development Specification
 
-> Phase 7 / Set 21: [DEC-576–635](specs/decisions/phase-7-set-21-decisions.md) and the [implementation amendment](specs/decisions/phase-7-set-21-implementation-amendment.md) authorize canonical Journal capture, immutable versions, Journal-local tags and shared Memory processing. Material revision fences extraction across tags-only saves. No direct Journal retrieval integration, Set 22 work or real provider calls are authorized. Earlier phase numbering and conflicting Journal wording are superseded.
+> Phase 7 / Set 22: [DEC-636–695](specs/decisions/phase-7-set-22-decisions.md) and the [implementation amendment](specs/decisions/phase-7-set-22-implementation-amendment.md) authorize Journal retrieval, exact RAG evidence/Sources, provider-free Today and date-precision Timeline. No real provider calls or Set 23/later functionality are authorized.
+
+> Historical Phase 7 / Set 21: [DEC-576–635](specs/decisions/phase-7-set-21-decisions.md) and the [implementation amendment](specs/decisions/phase-7-set-21-implementation-amendment.md) authorize canonical Journal capture, immutable versions, Journal-local tags and shared Memory processing. Material revision fences extraction across tags-only saves. Direct Journal retrieval integration was outside Set 21 and is now governed by Set 22 above. Earlier phase numbering and conflicting Journal wording are superseded.
 
 > Phase 6 / Set 19: [DEC-456–515](specs/decisions/phase-6-set-19-decisions.md) and the [implementation amendment](specs/decisions/phase-6-set-19-implementation-amendment.md) establish canonical Goals/Projects and manual Memory relations. Every Project requires exactly one same-owner Goal.
 

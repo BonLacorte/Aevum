@@ -176,7 +176,7 @@ test('NDJSON success persists exactly one Assistant, usage/prompt version; same-
   });
   assert.equal(attempt.status, 'COMPLETED');
   assert.equal(attempt.totalTokens, 30);
-  assert.equal(attempt.promptVersion, 'conversation-v3');
+  assert.equal(attempt.promptVersion, 'conversation-v4');
   assert.ok(attempt.assistantMessageId);
   assert.equal(
     await db.job.count({

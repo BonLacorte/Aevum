@@ -8,6 +8,7 @@
     "pnpm": "10.30.0"
   },
   "scripts": {
+    "set22:validate-migrations": "pnpm --filter @aevum/api exec node scripts/validate-set22-migrations.mjs",
     "set21:validate-migrations": "pnpm --filter @aevum/api exec node scripts/validate-journal-migrations.mjs",
     "env:setup": "node scripts/setup-env.mjs",
     "dev": "pnpm --filter @aevum/shared build && pnpm prisma:generate && pnpm --parallel --filter @aevum/api --filter @aevum/web dev",

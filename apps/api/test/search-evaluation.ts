@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { JournalService } from '../src/journal/service';
 import { searchFixture } from './search-fixture';
 import { fakeVector, semanticGroups } from './fake-embedding-provider';
 
@@ -183,7 +184,119 @@ export async function evaluateSearch() {
     assert.equal(leaks, 0);
     assert.equal(metrics.approximateExactRecall, 1);
     assert.equal(metrics.lexicalRecallAt5, 1);
-    return metrics;
+    // Independent Journal dataset keeps the original five-relevant-item recall@5 gate intact.
+    const journalOwner = await f.owner(),
+      foreignOwner = await f.owner(),
+      journal = f.app.get(JournalService);
+    const journalQuestions: { query: string; relevant: string }[] = [],
+      journalForbidden = new Set<string>();
+    f.env.unavailable = undefined;
+    for (const words of semanticGroups) {
+      const e = await journal.create(
+        journalOwner,
+        {
+          title: words[0] + ' reflection',
+          body: 'I wrote about ' + words[0] + ' today.',
+          entryDate: '2020-01-01',
+        },
+        randomUUID(),
+      );
+      const foreign = await journal.create(
+        foreignOwner,
+        { body: words[0] + ' private' },
+        randomUUID(),
+      );
+      journalForbidden.add(foreign.id);
+      journalQuestions.push(
+        { query: words[0]!, relevant: e.id },
+        { query: words[1]!, relevant: e.id },
+      );
+    }
+    await f.drain(journalOwner.userId);
+    await f.drain(foreignOwner.userId);
+    const staleJournal = await journal.create(
+      journalOwner,
+      { body: 'cycling stale historical' },
+      randomUUID(),
+    );
+    await f.drain(journalOwner.userId);
+    await journal.patch(
+      journalOwner,
+      staleJournal.id,
+      { body: 'unrelated replacement' },
+      '1',
+    );
+    journalForbidden.add(staleJournal.id);
+    let jr = 0,
+      jm = 0,
+      jl = 0,
+      ja = 0;
+    for (const q of journalQuestions) {
+      const req = {
+        query: q.query,
+        purpose: 'PERSONAL_CONTEXT' as const,
+        sourceTypes: ['JOURNAL' as const],
+      };
+      const result = await f.retrieval.retrieve(journalOwner, req),
+        ids = result.hits.map((h) => h.sourceId);
+      assert.ok(ids.every((id) => !journalForbidden.has(id)));
+      jr += Number(ids.slice(0, 5).includes(q.relevant));
+      const rank = ids.slice(0, 10).indexOf(q.relevant);
+      jm += rank < 0 ? 0 : 1 / (rank + 1);
+      const approx = await f.retrieval.evaluateCandidates(
+          journalOwner,
+          req,
+          fakeVector(q.query),
+          false,
+        ),
+        exact = await f.retrieval.evaluateCandidates(
+          journalOwner,
+          req,
+          fakeVector(q.query),
+          true,
+        );
+      ja += exact.length
+        ? approx.filter((h) => exact.some((e) => e.sourceId === h.sourceId))
+            .length / exact.length
+        : 1;
+    }
+    f.env.unavailable = 'EMBEDDINGS_DISABLED';
+    for (const q of journalQuestions.filter((_, i) => i % 2 === 0)) {
+      const r = await f.retrieval.retrieve(journalOwner, {
+        query: q.query,
+        purpose: 'USER_SEARCH',
+        sourceTypes: ['JOURNAL'],
+      });
+      jl += Number(r.hits.slice(0, 5).some((h) => h.sourceId === q.relevant));
+    }
+    for (const query of [
+      'quantum zeppelins',
+      'submarine origami',
+      'volcanic chess',
+    ])
+      assert.equal(
+        (
+          await f.retrieval.retrieve(journalOwner, {
+            query,
+            purpose: 'PERSONAL_CONTEXT',
+          })
+        ).hits.length,
+        0,
+      );
+    const journalMetrics = {
+      positiveQueries: journalQuestions.length,
+      negativeQueries: 3,
+      recallAt5: jr / journalQuestions.length,
+      mrrAt10: jm / journalQuestions.length,
+      lexicalRecallAt5: jl / (journalQuestions.length / 2),
+      approximateExactRecall: ja / journalQuestions.length,
+      leaks: 0,
+    };
+    assert.ok(journalMetrics.recallAt5 >= 0.9);
+    assert.ok(journalMetrics.mrrAt10 >= 0.85);
+    assert.equal(journalMetrics.lexicalRecallAt5, 1);
+    assert.equal(journalMetrics.approximateExactRecall, 1);
+    return { ...metrics, journal: journalMetrics };
   } finally {
     await f.close();
   }

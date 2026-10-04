@@ -29,7 +29,7 @@ Canonical save, stale-support cleanup and durable extraction scheduling commit t
 
 Message extraction retains executable v1 prompts. Journal uses memory-extraction-v2 and memory-reconciliation-v2, the same structured output schemas/model settings/worker/reconciliation outcomes, and exact body plus title/date/locale context. Tags are omitted. Body evidence offsets are zero-based, end-exclusive Unicode code points. entryDate grounds relative calendar expressions; an undated fact gets no fabricated validity date. Provider calls stay outside transactions. Processing failure never undoes a successful Journal save.
 
-No direct Journal indexing, Search, RAG, Assistant Sources, Today or Timeline integration exists. Journal-derived Memories use the existing Memory pipeline and privacy rules.
+Direct Journal indexing, Search, RAG, Assistant Sources, Today and Timeline were outside Set 21; they are now covered by [Set 22](phase-7-set-22.md). Journal-derived Memories use the existing Memory pipeline and privacy rules.
 
 ## Verification
 
@@ -37,4 +37,4 @@ No direct Journal indexing, Search, RAG, Assistant Sources, Today or Timeline in
 
 `pnpm test`, `pnpm test:integration`, `pnpm search:evaluate`, lint, format check, typecheck, build and Prisma checks cover the approved gate. Automated tests use fake providers. The isolated `apps/api/test/manual/journal-browser.ts` fixture uses ports 3011/3010 and an ignored browser auth file; writing `output/playwright/set21-browser-stop` requests fixture cleanup. No live-provider mode exists.
 
-No new dependency or Set 22 functionality is introduced. See CODEX_PROGRESS.md for actual validation results and remaining work.
+Set 21 introduced no new dependency; Set 22 is governed separately. See CODEX_PROGRESS.md for actual validation results and remaining work.

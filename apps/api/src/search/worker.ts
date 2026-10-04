@@ -110,6 +110,7 @@ export class SearchWorker
               AND p.source_message_id IS NOT DISTINCT FROM j.source_message_id
               AND p.source_goal_id IS NOT DISTINCT FROM j.source_goal_id
               AND p.source_project_id IS NOT DISTINCT FROM j.source_project_id
+              AND p.source_journal_entry_id IS NOT DISTINCT FROM j.source_journal_entry_id
           ) THEN 'COMPLETED'::job_status
           WHEN j.attempt_count<j.max_attempts THEN 'PENDING'::job_status
           ELSE 'FAILED'::job_status END AS next_status
@@ -187,6 +188,7 @@ export class SearchWorker
               sourceMessageId: job.sourceMessageId,
               sourceGoalId: job.sourceGoalId,
               sourceProjectId: job.sourceProjectId,
+              sourceJournalEntryId: job.sourceJournalEntryId,
             },
           }));
         const retry = failure.retryable && job.attemptCount < job.maxAttempts;

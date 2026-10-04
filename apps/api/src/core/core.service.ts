@@ -426,25 +426,47 @@ export class CoreService {
             memoryVersion: true,
             goal: true,
             project: true,
+            journalEntry: true,
+            journalEntryVersion: true,
             message: { include: { conversation: true } },
           },
         });
         return {
           data: rows.map((r) => ({
             label: r.evidenceLabel,
-            kind: r.memoryId
-              ? ('MEMORY' as const)
-              : r.goalId
-                ? ('GOAL' as const)
-                : r.projectId
-                  ? ('PROJECT' as const)
-                  : ('MESSAGE' as const),
+            journalEntryId: r.journalEntryId,
+            journalEntryVersionId: r.journalEntryVersionId,
+            journalMaterialRevision: r.journalMaterialRevision,
+            journalPartial: r.journalPartial,
+            journalBodyStart: r.journalBodyStart,
+            journalBodyEnd: r.journalBodyEnd,
+            journalSnapshot: r.journalEntryId
+              ? (JSON.parse(r.evidenceText) as {
+                  kind: 'JOURNAL';
+                  entryDate: string;
+                  title: string | null;
+                  body: string;
+                  partial: boolean;
+                })
+              : null,
+            kind: r.journalEntryId
+              ? ('JOURNAL' as const)
+              : r.memoryId
+                ? ('MEMORY' as const)
+                : r.goalId
+                  ? ('GOAL' as const)
+                  : r.projectId
+                    ? ('PROJECT' as const)
+                    : ('MESSAGE' as const),
             goalId: r.goalId,
             projectId: r.projectId,
             resourceVersion: r.goalVersion ?? r.projectVersion,
             currentResourceVersion:
               r.goal?.version ?? r.project?.version ?? null,
             changedSinceResponse: !!(
+              (r.journalEntry &&
+                r.journalEntry.materialRevision !==
+                  r.journalMaterialRevision) ||
               (r.goal && r.goal.version !== r.goalVersion) ||
               (r.project && r.project.version !== r.projectVersion)
             ),

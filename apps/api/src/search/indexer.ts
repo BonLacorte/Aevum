@@ -14,7 +14,13 @@ import {
   vectorLiteral,
   type EmbeddingProvider,
 } from './provider';
-import { searchableMarkdown, searchableGoalProject, textHash } from './text';
+import { journalSkipValid, journalOversizeMarker } from './journal-embedding';
+import {
+  searchableJournal,
+  searchableMarkdown,
+  searchableGoalProject,
+  textHash,
+} from './text';
 
 @Injectable()
 export class SearchIndexer {
@@ -28,7 +34,29 @@ export class SearchIndexer {
     await searchableMarkdown('');
   }
   async enqueueEmbedding(tx: Tx, doc: SearchDocument, retryFailed = false) {
-    if (this.env.unavailable || !(doc.memoryId || doc.goalId || doc.projectId))
+    if (doc.journalEntryId) {
+      const marker = journalOversizeMarker(doc, this.env);
+      if (
+        JSON.stringify(marker) !==
+        JSON.stringify({
+          embeddingSkipReason: doc.embeddingSkipReason,
+          embeddingSkipContentHash: doc.embeddingSkipContentHash,
+          embeddingSkipConfigHash: doc.embeddingSkipConfigHash,
+        })
+      )
+        doc = await tx.searchDocument.update({
+          where: { id: doc.id },
+          data: marker,
+        });
+      if (journalSkipValid(doc, this.env)) {
+        if (doc.embeddedAt) await this.clearVector(tx, doc.id);
+        return;
+      }
+    }
+    if (
+      this.env.unavailable ||
+      !(doc.memoryId || doc.goalId || doc.projectId || doc.journalEntryId)
+    )
       return;
     if (
       doc.embeddedContentHash === doc.contentHash &&
@@ -68,6 +96,9 @@ export class SearchIndexer {
     await tx.job.create({
       data: {
         ...where,
+        sourceJournalEntryId: doc.journalEntryId,
+        sourceJournalEntryVersionId: doc.journalEntryVersionId,
+        sourceJournalRevision: doc.journalMaterialRevision,
         sourceMemoryId: doc.memoryId,
         sourceGoalId: doc.goalId,
         sourceProjectId: doc.projectId,
@@ -103,15 +134,30 @@ export class SearchIndexer {
           where: { id: job.sourceProjectId, userId: job.userId },
         })
       : null;
-    if (!memory?.activeVersion && !message && !goal && !project) return;
-    const text =
-      goal || project
+    const journal = job.sourceJournalEntryId
+      ? await tx.journalEntry.findFirst({
+          where: { id: job.sourceJournalEntryId, userId: job.userId },
+          include: { currentVersion: true },
+        })
+      : null;
+    if (
+      !memory?.activeVersion &&
+      !message &&
+      !goal &&
+      !project &&
+      !journal?.currentVersion
+    )
+      return;
+    const text = journal?.currentVersion
+      ? await searchableJournal(journal.currentVersion)
+      : goal || project
         ? await searchableGoalProject((goal ?? project)!)
         : (memory?.activeVersion?.content ??
           (await searchableMarkdown(message!.content)));
     const hash = textHash(text);
     const where = {
       userId: job.userId,
+      journalEntryId: journal?.id ?? null,
       memoryId: memory?.id ?? null,
       messageId: message?.id ?? null,
       goalId: goal?.id ?? null,
@@ -123,14 +169,21 @@ export class SearchIndexer {
       doc = await tx.searchDocument.create({
         data: {
           ...where,
+          journalEntryVersionId: journal?.currentVersionId ?? null,
+          journalMaterialRevision: journal?.materialRevision ?? null,
           memoryVersionId: version,
           searchableText: text,
           contentHash: hash,
+          embeddingSkipReason: null,
+          embeddingSkipContentHash: null,
+          embeddingSkipConfigHash: null,
           indexVersion: sourceIndexVersion(job),
-          sourceCreatedAt: (memory ?? message ?? goal ?? project)!.createdAt,
+          sourceCreatedAt: (memory ?? message ?? goal ?? project ?? journal)!
+            .createdAt,
         },
       });
     else if (
+      doc.journalMaterialRevision !== (journal?.materialRevision ?? null) ||
       doc.contentHash !== hash ||
       doc.memoryVersionId !== version ||
       doc.indexVersion !== sourceIndexVersion(job) ||
@@ -140,6 +193,19 @@ export class SearchIndexer {
       doc = await tx.searchDocument.update({
         where: { id: doc.id },
         data: {
+          journalEntryVersionId: journal
+            ? doc.journalMaterialRevision === journal.materialRevision
+              ? doc.journalEntryVersionId
+              : journal.currentVersionId
+            : null,
+          journalMaterialRevision: journal?.materialRevision ?? null,
+          ...(doc.contentHash !== hash
+            ? {
+                embeddingSkipReason: null,
+                embeddingSkipContentHash: null,
+                embeddingSkipConfigHash: null,
+              }
+            : {}),
           memoryVersionId: version,
           searchableText: text,
           contentHash: hash,
@@ -180,11 +246,18 @@ export class SearchIndexer {
         memory: { include: { activeVersion: true } },
         goal: true,
         project: true,
+        journalEntry: { include: { currentVersion: true } },
       },
     });
     if (
       !doc ||
-      !(doc.memory || doc.goal || doc.project) ||
+      !(doc.memory || doc.goal || doc.project || doc.journalEntry) ||
+      journalSkipValid(doc, this.env) ||
+      doc.journalEntryId !== job.sourceJournalEntryId ||
+      doc.journalEntryVersionId !== job.sourceJournalEntryVersionId ||
+      doc.journalMaterialRevision !== job.sourceJournalRevision ||
+      (doc.journalEntry &&
+        doc.journalEntry.materialRevision !== doc.journalMaterialRevision) ||
       doc.memoryId !== job.sourceMemoryId ||
       doc.goalId !== job.sourceGoalId ||
       doc.projectId !== job.sourceProjectId ||
@@ -192,12 +265,25 @@ export class SearchIndexer {
       doc.revision !== job.targetDocumentRevision ||
       doc.contentHash !== job.targetContentHash ||
       doc.indexVersion !== sourceIndexVersion(job) ||
-      (doc.memory
-        ? doc.memory.activeVersion?.content
-        : await searchableGoalProject((doc.goal ?? doc.project)!)) !==
+      (doc.journalEntry?.currentVersion
+        ? await searchableJournal(doc.journalEntry.currentVersion)
+        : doc.memory
+          ? doc.memory.activeVersion?.content
+          : await searchableGoalProject((doc.goal ?? doc.project)!)) !==
         doc.searchableText
     )
       return null;
+    if (doc.journalEntryId) {
+      // A queued job can outlive an eligibility configuration change.
+      const marker = journalOversizeMarker(doc, this.env);
+      if (marker.embeddingSkipReason) {
+        await tx.searchDocument.update({ where: { id: doc.id }, data: marker });
+        if (doc.embeddedAt) await this.clearVector(tx, doc.id);
+        return null;
+      }
+      if (doc.embeddingSkipReason)
+        await tx.searchDocument.update({ where: { id: doc.id }, data: marker });
+    }
     const user = await tx.user.findUnique({ where: { id: job.userId } });
     return user?.status === 'ACTIVE' ? doc : null;
   }

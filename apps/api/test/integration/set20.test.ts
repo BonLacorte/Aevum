@@ -410,7 +410,7 @@ test('Set20 HTTP Search/Today/Timeline require sessions, validate filters and ne
     }
     for (const path of [
       '/search?q=lavender&userId=x',
-      '/search?q=lavender&sourceTypes=JOURNAL',
+      '/search?q=lavender&sourceTypes=INVALID',
       '/search?q=lavender&sourceTypes=GOAL&memoryStatuses=ACTIVE',
       '/search?q=lavender&limit=101',
     ])
@@ -460,7 +460,7 @@ test('Set20 Today uses profile date and canonical rows; Timeline truthfully expo
     const page = await s.timeline(a, { limit: '1' }),
       next = await s.timeline(a, { limit: '1', cursor: page.page.nextCursor! });
     assert.notEqual(page.data[0]!.key, next.data[0]!.key);
-    assert.throws(
+    await assert.rejects(
       () => s.timeline(b, { cursor: page.page.nextCursor! }),
       invalid,
     );
@@ -500,8 +500,8 @@ test('Set20 RAG snapshots preserve history and changed versions; deletion remove
       where: { id: admission.attempt.id },
     });
     assert.equal(attempt.status, 'COMPLETED');
-    assert.equal(attempt.promptVersion, 'conversation-v3');
-    assert.equal(attempt.contextAssemblyVersion, 'personal-context-v2');
+    assert.equal(attempt.promptVersion, 'conversation-v4');
+    assert.equal(attempt.contextAssemblyVersion, 'personal-context-v3');
     const before = await f.core.sources(a, attempt.assistantMessageId!);
     assert.equal(before.data[0]!.goalId, g.id);
     assert.equal(

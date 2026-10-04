@@ -2,7 +2,7 @@
 
 A personal AI Life Operating System developed through Specification-Driven Development.
 
-**Current scope: Phase 4 — Retrieval Foundation.** Google login/profile, streaming Chat, Memory management/extraction, and owner-scoped derived indexing/internal retrieval. See [Phase 4 operations](docs/phase-4.md), [Memory operations](docs/phase-3.md), [Chat](docs/phase-2.md), and [identity/session setup](docs/phase-1.md). Chat RAG, Sources, and a global Search UI are not implemented.
+**Current scope: Phase 7 / Set 22 — Journal retrieval integration.** Google login/profile, streaming Chat with stored Sources, Memory, Goals/Projects, Journal capture and direct retrieval, unified Search, Today and Timeline. See [Set 22 operations](docs/phase-7-set-22.md) and [CODEX_PROGRESS.md](CODEX_PROGRESS.md) for the actual validation state.
 
 ## Authority
 

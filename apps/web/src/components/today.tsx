@@ -75,9 +75,26 @@ export function Today() {
         <button disabled={busy} onClick={() => void capture()}>
           {busy ? 'Opening Chat…' : 'Start a new Chat'}
         </button>
+        <p>
+          <Link href="/journal?new=1">Write in Journal</Link>
+        </p>
       </section>
       {data && (
         <div className="today-grid">
+          <section>
+            <h2>Recent Journal</h2>
+            {!data.recentJournal?.length && <p>No Journal entries yet.</p>}
+            {data.recentJournal?.map((j) => (
+              <article key={j.id} className="knowledge-card">
+                <time dateTime={j.entryDate}>{j.entryDate}</time>
+                <h3>
+                  <Link href={j.href}>{j.title ?? 'Untitled entry'}</Link>
+                </h3>
+                <p>{j.preview}</p>
+              </article>
+            ))}
+            <Link href="/journal">View Journal</Link>
+          </section>
           <section>
             <h2>Active Goals</h2>
             {!data.goals.length && <p>No active Goals yet.</p>}

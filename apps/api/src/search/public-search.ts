@@ -8,6 +8,7 @@ import type { AuthContext } from '../auth/auth-context';
 import {
   SEARCH_ENV,
   INDEX_VERSION,
+  JOURNAL_INDEX_VERSION,
   GOAL_PROJECT_INDEX_VERSION,
   type SearchEnvironment,
 } from './config';
@@ -43,8 +44,12 @@ export class PublicSearchService {
     return createHash('sha256')
       .update(
         JSON.stringify({
-          version: 'user-search-v1',
-          projection: [INDEX_VERSION, GOAL_PROJECT_INDEX_VERSION],
+          version: 'user-search-v2',
+          projection: [
+            INDEX_VERSION,
+            GOAL_PROJECT_INDEX_VERSION,
+            JOURNAL_INDEX_VERSION,
+          ],
           ...safe,
         }),
       )
@@ -151,21 +156,33 @@ export class PublicSearchService {
           snapshot ? snapshot.description : h.contentOrSnippet,
         );
         const href =
-          h.sourceType === 'GOAL'
-            ? `/goals?goal=${h.sourceId}`
-            : h.sourceType === 'PROJECT'
-              ? `/projects?project=${h.sourceId}`
-              : h.sourceType === 'MEMORY'
-                ? `/memories?memory=${h.sourceId}`
-                : `/?conversation=${m.conversationId}&message=${h.sourceId}`;
+          h.sourceType === 'JOURNAL'
+            ? `/journal?entry=${h.sourceId}`
+            : h.sourceType === 'GOAL'
+              ? `/goals?goal=${h.sourceId}`
+              : h.sourceType === 'PROJECT'
+                ? `/projects?project=${h.sourceId}`
+                : h.sourceType === 'MEMORY'
+                  ? `/memories?memory=${h.sourceId}`
+                  : `/?conversation=${m.conversationId}&message=${h.sourceId}`;
         return {
           kind: h.sourceType,
           id: h.sourceId,
+          ...(h.sourceType === 'JOURNAL'
+            ? { entryDate: m.entryDate, tags: m.tags }
+            : {}),
           title:
-            snapshot?.title ??
-            m.title ??
-            (h.sourceType === 'MEMORY' ? 'Memory' : 'Conversation message'),
-          snippet: [...plain].slice(0, this.env.snippet).join(''),
+            h.sourceType === 'JOURNAL'
+              ? (m.title ?? null)
+              : (snapshot?.title ??
+                m.title ??
+                (h.sourceType === 'MEMORY'
+                  ? 'Memory'
+                  : 'Conversation message')),
+          snippet:
+            h.sourceType === 'JOURNAL'
+              ? journalSnippet(h.contentOrSnippet, q.q, this.env.snippet)
+              : [...plain].slice(0, this.env.snippet).join(''),
           status: m.status ?? null,
           role: m.role ?? null,
           archived: m.archived ?? null,
@@ -207,4 +224,22 @@ export class PublicSearchService {
         : null,
     };
   }
+}
+
+export function journalSnippet(plain: string, query: string, limit: number) {
+  const tokens = new Set(
+    (query.match(/[\p{L}\p{N}\p{M}]+/gu) ?? []).map((t) =>
+      t.normalize('NFKC').toLowerCase(),
+    ),
+  );
+  const match = [...plain.matchAll(/[\p{L}\p{N}\p{M}]+/gu)].find((m) =>
+    tokens.has(m[0].normalize('NFKC').toLowerCase()),
+  );
+  const points = [...plain],
+    anchor = match ? [...plain.slice(0, match.index)].length : 0;
+  const start = Math.max(
+    0,
+    Math.min(anchor - Math.floor(limit / 3), points.length - limit),
+  );
+  return points.slice(start, start + limit).join('');
 }

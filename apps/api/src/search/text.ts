@@ -7,6 +7,7 @@ type Node = {
   value?: string;
   alt?: string | null;
   children?: Node[];
+  position?: { start: { offset?: number }; end: { offset?: number } };
 };
 export async function searchableGoalProject(source: {
   title: string;
@@ -41,7 +42,7 @@ export function projectEvidence(source: {
   });
 }
 let parser: Promise<(text: string) => Node> | undefined;
-export async function searchableMarkdown(markdown: string): Promise<string> {
+export async function parseMarkdown(markdown: string): Promise<Node> {
   parser ??= Promise.all([
     import('unified'),
     import('remark-parse'),
@@ -50,6 +51,9 @@ export async function searchableMarkdown(markdown: string): Promise<string> {
     const processor = u.unified().use(p.default).use(g.default);
     return (text: string) => processor.parse(text);
   });
+  return (await parser)(markdown);
+}
+export async function searchableMarkdown(markdown: string): Promise<string> {
   const walk = (node: Node): string => {
     if (['html', 'definition', 'footnoteDefinition'].includes(node.type))
       return '';
@@ -68,7 +72,15 @@ export async function searchableMarkdown(markdown: string): Promise<string> {
     ].includes(node.type);
     return (node.children ?? []).map(walk).join(inline ? '' : ' ');
   };
-  return walk((await parser)(markdown))
+  return walk(await parseMarkdown(markdown))
     .replace(/\s+/gu, ' ')
     .trim();
+}
+
+export async function searchableJournal(source: {
+  title: string | null;
+  body: string;
+}) {
+  const body = await searchableMarkdown(source.body);
+  return source.title ? source.title + '\n' + body : body;
 }

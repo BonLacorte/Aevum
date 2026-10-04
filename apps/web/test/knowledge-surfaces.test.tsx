@@ -41,6 +41,149 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.clearAllMocks();
 });
+it('Journal Search exposes the type, current tags/date and canonical link without unsupported status filters', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL) =>
+      response(
+        String(input).includes('/users/me')
+          ? { timezone: 'UTC' }
+          : results([
+              {
+                ...hit,
+                kind: 'JOURNAL',
+                title: null,
+                entryDate: '2020-02-03',
+                tags: ['Reflection'],
+                href: '/journal?entry=j',
+              },
+            ]),
+      ),
+    ),
+  );
+  render(<Search />);
+  fireEvent.change(screen.getByLabelText('Result type'), {
+    target: { value: 'JOURNAL' },
+  });
+  expect(screen.queryByLabelText('Status')).not.toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Search your context'), {
+    target: { value: 'lavender' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+  expect(
+    await screen.findByRole('link', { name: 'Untitled Journal entry' }),
+  ).toHaveAttribute('href', '/journal?entry=j');
+  expect(screen.getByText(/2020-02-03.*Reflection/)).toBeInTheDocument();
+});
+it('Today offers explicit Journal navigation and renders a safe date-only preview', async () => {
+  const fetch = vi.fn(async () =>
+    response({
+      timezone: 'UTC',
+      localDate: '2026-01-01',
+      goals: [],
+      projects: [],
+      recentJournal: [
+        {
+          id: 'j',
+          title: 'Quiet writing',
+          entryDate: '2020-02-03',
+          preview: '<script>literal</script>',
+          href: '/journal?entry=j',
+        },
+      ],
+    }),
+  );
+  vi.stubGlobal('fetch', fetch);
+  const { container } = render(<Today />);
+  expect(
+    await screen.findByRole('link', { name: 'Quiet writing' }),
+  ).toHaveAttribute('href', '/journal?entry=j');
+  expect(
+    screen.getByRole('link', { name: 'Write in Journal' }),
+  ).toHaveAttribute('href', '/journal?new=1');
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(container.querySelector('script')).toBeNull();
+});
+it('Journal Timeline renders entryDate without inventing a time or lifecycle', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () =>
+      response({
+        timezone: 'Pacific/Honolulu',
+        page: { nextCursor: null },
+        data: [
+          {
+            key: 'JOURNAL:j:ENTRY',
+            id: 'j',
+            kind: 'JOURNAL',
+            event: 'ENTRY',
+            precision: 'DATE',
+            occurredAt: null,
+            entryDate: '2020-02-03',
+            title: null,
+            href: '/journal?entry=j',
+          },
+        ],
+      }),
+    ),
+  );
+  const { container } = render(<Timeline />);
+  await screen.findByText('Untitled entry');
+  expect(container.querySelector('time')).toHaveTextContent('2020-02-03');
+  expect(screen.queryByText(/Current status:/)).not.toBeInTheDocument();
+});
+it('Journal Sources disclose partial exact snapshots, changed material and both current/version links', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () =>
+      response({
+        data: [
+          {
+            kind: 'JOURNAL',
+            label: 'E1',
+            journalEntryId: 'j',
+            journalEntryVersionId: 'v',
+            journalPartial: true,
+            changedSinceResponse: true,
+            journalSnapshot: {
+              kind: 'JOURNAL',
+              title: 'Original writing',
+              entryDate: '2020-02-03',
+              body: '**Exact** <script>bad()</script>',
+              partial: true,
+            },
+            createdAt: time,
+          },
+        ],
+      }),
+    ),
+  );
+  const { container } = render(
+    <Sources
+      message={{
+        id: 'a',
+        conversationId: 'c',
+        role: 'ASSISTANT',
+        content: 'answer',
+        sequence: '2',
+        createdAt: time,
+        sourceCount: 1,
+      }}
+      timezone="UTC"
+      locale="en-US"
+    />,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Sources (1)' }));
+  await screen.findByText(/Partial excerpt/);
+  expect(
+    screen.getByRole('link', { name: 'Open exact Journal version' }),
+  ).toHaveAttribute('href', '/journal?entry=j&version=v');
+  expect(
+    screen.getByRole('link', { name: 'Open current Journal entry' }),
+  ).toHaveAttribute('href', '/journal?entry=j');
+  expect(container.querySelector('script')).toBeNull();
+  expect(screen.getByText(/Changed since this response/)).toBeInTheDocument();
+});
 it('Search is explicit, renders plaintext and uses canonical links without query persistence', async () => {
   const fetch = vi.fn(async (input: RequestInfo | URL) =>
     response(

@@ -166,7 +166,12 @@ test('Journal canonical saves are atomic, idempotent, versioned, date-only and i
   assert.equal(tags.version, 2);
   assert.equal(tags.currentVersion.ordinal, 2);
   assert.deepEqual(tags.currentVersion.tags, ['Tea', 'travel']);
-  assert.equal(await db.job.count({ where: { userId: a.userId } }), 1);
+  assert.equal(
+    await db.job.count({
+      where: { userId: a.userId, type: 'EXTRACT_MEMORIES' },
+    }),
+    1,
+  );
   assert.deepEqual(
     await service.patch(a, e.id, { tags: ['travel', 'Tea'] }, '2'),
     tags,
@@ -179,7 +184,7 @@ test('Journal canonical saves are atomic, idempotent, versioned, date-only and i
     2,
   );
   const jobs = await db.job.findMany({
-    where: { userId: a.userId },
+    where: { userId: a.userId, type: 'EXTRACT_MEMORIES' },
     orderBy: { createdAt: 'asc' },
   });
   assert.equal(jobs[0]!.lastErrorCode, 'MEMORY_SOURCE_STALE');
@@ -594,7 +599,11 @@ test('Journal scheduling rollback preserves source history and Memory support; r
   await service.patch(a, e.id, { body: 'third' }, '2');
   await service.patch(a, e.id, { body: 'fourth' }, '3');
   const pending = await db.job.findMany({
-    where: { sourceJournalEntryId: e.id, status: 'PENDING' },
+    where: {
+      sourceJournalEntryId: e.id,
+      type: 'EXTRACT_MEMORIES',
+      status: 'PENDING',
+    },
   });
   assert.equal(pending.length, 1);
   const stale = await db.job.findMany({

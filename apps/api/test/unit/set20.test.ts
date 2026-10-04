@@ -75,8 +75,8 @@ test('Set20 calendar labels use profile timezone across date and DST boundaries'
 test('Set20 executable prompts retain prior versions and escape untrusted canonical snapshots without IDs', () => {
   assert.equal(oldPrompt, 'conversation-v2');
   assert.equal(oldContext, 'personal-context-v1');
-  assert.equal(RAG_PROMPT_VERSION, 'conversation-v3');
-  assert.equal(CONTEXT_VERSION, 'personal-context-v2');
+  assert.equal(RAG_PROMPT_VERSION, 'conversation-v4');
+  assert.equal(CONTEXT_VERSION, 'personal-context-v3');
   assert.match(
     RAG_INSTRUCTIONS,
     /factual conflict-resolution authority, not a relevance ranking/,

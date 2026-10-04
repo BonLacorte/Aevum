@@ -4,7 +4,7 @@ import { evaluateSearch } from '../search-evaluation';
 test('synthetic PostgreSQL retrieval meets recall/MRR and hard zero-leak gates', async () => {
   console.log(
     JSON.stringify({
-      evaluation: 'set20-synthetic-v2',
+      evaluation: 'set22-synthetic-v3',
       ...(await evaluateSearch()),
     }),
   );

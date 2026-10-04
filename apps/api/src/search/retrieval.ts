@@ -10,12 +10,19 @@ import {
 import { Problem } from '../http/problem';
 import { tokenCounter } from '../generation/context';
 import {
+  JOURNAL_INDEX_VERSION,
   INDEX_VERSION,
   GOAL_PROJECT_INDEX_VERSION,
   SEARCH_ENV,
   type SearchEnvironment,
 } from './config';
-import { searchableGoalProject, goalEvidence, projectEvidence } from './text';
+import { journalSkipConfigHash } from './journal-embedding';
+import {
+  searchableJournal,
+  searchableGoalProject,
+  goalEvidence,
+  projectEvidence,
+} from './text';
 import {
   EMBEDDING_PROVIDER,
   vectorLiteral,
@@ -26,7 +33,7 @@ export type RetrievalRequest = {
   query: string;
   purpose: 'PERSONAL_CONTEXT' | 'USER_SEARCH';
   topK?: number;
-  sourceTypes?: ('MEMORY' | 'MESSAGE' | 'GOAL' | 'PROJECT')[];
+  sourceTypes?: ('MEMORY' | 'MESSAGE' | 'GOAL' | 'PROJECT' | 'JOURNAL')[];
   memoryStatuses?: MemoryStatus[];
   goalStatuses?: GoalStatus[];
   projectStatuses?: ProjectStatus[];
@@ -36,10 +43,14 @@ export type RetrievalRequest = {
   rankingTime?: number;
 };
 export type RetrievalHit = {
-  sourceType: 'MEMORY' | 'MESSAGE' | 'GOAL' | 'PROJECT';
+  sourceType: 'MEMORY' | 'MESSAGE' | 'GOAL' | 'PROJECT' | 'JOURNAL';
   sourceId: string;
   sourceVersionId?: string;
   resourceVersion?: number;
+  journalMaterialRevision?: number;
+  journalPartial?: boolean;
+  journalBodyStart?: number | null;
+  journalBodyEnd?: number | null;
   contentOrSnippet: string;
   truncated: boolean;
   retrievalChannels: ('LEXICAL' | 'SEMANTIC')[];
@@ -50,6 +61,8 @@ export type RetrievalHit = {
   canonicalMetadata: {
     status?: MemoryStatus | GoalStatus | ProjectStatus;
     title?: string;
+    entryDate?: string;
+    tags?: string[];
     updatedAt?: string;
     targetDate?: string | null;
     goalId?: string;
@@ -77,7 +90,7 @@ type Candidate = {
   id: string;
   sourceId: string;
   sourceVersionId: string | null;
-  sourceType: 'MEMORY' | 'MESSAGE' | 'GOAL' | 'PROJECT';
+  sourceType: 'MEMORY' | 'MESSAGE' | 'GOAL' | 'PROJECT' | 'JOURNAL';
   score: number;
 };
 export function metadataMultiplier(
@@ -148,6 +161,7 @@ export class RetrievalService {
       statuses,
       memory: request.sourceTypes?.includes('MEMORY') ?? true,
       message: request.sourceTypes?.includes('MESSAGE') ?? true,
+      journal: request.sourceTypes?.includes('JOURNAL') ?? true,
       goal: request.sourceTypes?.includes('GOAL') ?? true,
       project: request.sourceTypes?.includes('PROJECT') ?? true,
       assistant: request.purpose === 'USER_SEARCH',
@@ -177,9 +191,9 @@ export class RetrievalService {
     const thread = request.excludeConversationId
       ? Prisma.sql`msg.conversation_id <> ${request.excludeConversationId}::uuid`
       : Prisma.sql`TRUE`;
-    return Prisma.sql`d.user_id=${userId}::uuid AND ((d.goal_id IS NULL AND d.project_id IS NULL AND d.index_version=${INDEX_VERSION}) OR ((d.goal_id IS NOT NULL OR d.project_id IS NOT NULL) AND d.index_version=${GOAL_PROJECT_INDEX_VERSION})) AND ((
+    return Prisma.sql`d.user_id=${userId}::uuid AND ((d.journal_entry_id IS NULL AND d.goal_id IS NULL AND d.project_id IS NULL AND d.index_version=${INDEX_VERSION}) OR ((d.goal_id IS NOT NULL OR d.project_id IS NOT NULL) AND d.index_version=${GOAL_PROJECT_INDEX_VERSION}) OR (d.journal_entry_id IS NOT NULL AND d.index_version=${JOURNAL_INDEX_VERSION})) AND ((
       ${scope.memory} AND d.memory_id IS NOT NULL AND m.user_id=d.user_id AND m.active_version_id=d.memory_version_id AND ${lifecycle}
-    ) OR (${scope.message} AND d.message_id IS NOT NULL AND msg.user_id=d.user_id AND (${scope.assistant} OR msg.role='USER') AND ${conversation} AND ${thread}) OR (${scope.goal} AND d.goal_id IS NOT NULL AND g.user_id=d.user_id AND ${goalStatus}) OR (${scope.project} AND d.project_id IS NOT NULL AND p.user_id=d.user_id AND ${projectStatus}))`;
+    ) OR (${scope.message} AND d.message_id IS NOT NULL AND msg.user_id=d.user_id AND (${scope.assistant} OR msg.role='USER') AND ${conversation} AND ${thread}) OR (${scope.goal} AND d.goal_id IS NOT NULL AND g.user_id=d.user_id AND ${goalStatus}) OR (${scope.project} AND d.project_id IS NOT NULL AND p.user_id=d.user_id AND ${projectStatus}) OR (${scope.journal} AND j.user_id=d.user_id AND j.material_revision=d.journal_material_revision AND jv.id=d.journal_entry_version_id AND jv.journal_entry_id=j.id AND jv.user_id=d.user_id AND jv.material_revision=j.material_revision))`;
   }
   private async lexical(
     auth: AuthContext,
@@ -189,10 +203,10 @@ export class RetrievalService {
     return this.uow.run(auth, async (tx) => {
       await tx.$queryRaw`SELECT set_config('statement_timeout',${String(this.env.sqlMs)},true)`;
       return tx.$queryRaw<Candidate[]>(Prisma.sql`WITH ranked AS (
-        SELECT d.id,COALESCE(d.memory_id,d.message_id,d.goal_id,d.project_id) AS "sourceId",COALESCE(d.memory_version_id::text,g.version::text,p.version::text) AS "sourceVersionId",
-          CASE WHEN d.memory_id IS NOT NULL THEN 'MEMORY' WHEN d.message_id IS NOT NULL THEN 'MESSAGE' WHEN d.goal_id IS NOT NULL THEN 'GOAL' ELSE 'PROJECT' END AS "sourceType",
+        SELECT d.id,COALESCE(d.memory_id,d.message_id,d.goal_id,d.project_id,d.journal_entry_id) AS "sourceId",COALESCE(d.memory_version_id::text,g.version::text,p.version::text,d.journal_entry_version_id::text) AS "sourceVersionId",
+          CASE WHEN d.memory_id IS NOT NULL THEN 'MEMORY' WHEN d.message_id IS NOT NULL THEN 'MESSAGE' WHEN d.goal_id IS NOT NULL THEN 'GOAL' WHEN d.project_id IS NOT NULL THEN 'PROJECT' ELSE 'JOURNAL' END AS "sourceType",
           ts_rank_cd(to_tsvector('simple'::regconfig,d.searchable_text),q.query,32)::float8 AS score
-        FROM search_documents d LEFT JOIN memories m ON m.id=d.memory_id LEFT JOIN messages msg ON msg.id=d.message_id LEFT JOIN goals g ON g.id=d.goal_id LEFT JOIN projects p ON p.id=d.project_id LEFT JOIN conversations c ON c.id=msg.conversation_id
+        FROM search_documents d LEFT JOIN memories m ON m.id=d.memory_id LEFT JOIN messages msg ON msg.id=d.message_id LEFT JOIN goals g ON g.id=d.goal_id LEFT JOIN projects p ON p.id=d.project_id LEFT JOIN conversations c ON c.id=msg.conversation_id LEFT JOIN journal_entries j ON j.id=d.journal_entry_id LEFT JOIN journal_entry_versions jv ON jv.id=d.journal_entry_version_id
         CROSS JOIN (SELECT ${request.purpose === 'USER_SEARCH' ? Prisma.sql`plainto_tsquery('simple'::regconfig,${request.query})` : Prisma.sql`websearch_to_tsquery('simple'::regconfig,${request.query})`} AS query) q
         WHERE ${this.eligibility(auth.userId, request, historical)} AND querytree(q.query) NOT IN ('','T')
           AND to_tsvector('simple'::regconfig,d.searchable_text) @@ q.query
@@ -200,7 +214,7 @@ export class RetrievalService {
     });
   }
   private compatible() {
-    return Prisma.sql`(d.memory_id IS NOT NULL OR d.goal_id IS NOT NULL OR d.project_id IS NOT NULL) AND d.embedding IS NOT NULL AND d.embedding_model=${this.env.model} AND d.embedding_dimensions=${this.env.dimensions} AND d.embedding_version=${this.env.embeddingVersion} AND d.embedded_content_hash=d.content_hash`;
+    return Prisma.sql`(d.memory_id IS NOT NULL OR d.goal_id IS NOT NULL OR d.project_id IS NOT NULL OR d.journal_entry_id IS NOT NULL) AND d.embedding IS NOT NULL AND d.embedding_model=${this.env.model} AND d.embedding_dimensions=${this.env.dimensions} AND d.embedding_version=${this.env.embeddingVersion} AND d.embedded_content_hash=d.content_hash`;
   }
   private async hasVectors(
     auth: AuthContext,
@@ -209,7 +223,7 @@ export class RetrievalService {
   ) {
     return this.uow.run(auth, async (tx) => {
       const rows = await tx.$queryRaw<{ present: boolean }[]>(
-        Prisma.sql`SELECT EXISTS(SELECT 1 FROM search_documents d LEFT JOIN memories m ON m.id=d.memory_id LEFT JOIN messages msg ON msg.id=d.message_id LEFT JOIN goals g ON g.id=d.goal_id LEFT JOIN projects p ON p.id=d.project_id LEFT JOIN conversations c ON c.id=msg.conversation_id WHERE ${this.eligibility(auth.userId, request, historical)} AND ${this.compatible()}) AS present`,
+        Prisma.sql`SELECT EXISTS(SELECT 1 FROM search_documents d LEFT JOIN memories m ON m.id=d.memory_id LEFT JOIN messages msg ON msg.id=d.message_id LEFT JOIN goals g ON g.id=d.goal_id LEFT JOIN projects p ON p.id=d.project_id LEFT JOIN conversations c ON c.id=msg.conversation_id LEFT JOIN journal_entries j ON j.id=d.journal_entry_id LEFT JOIN journal_entry_versions jv ON jv.id=d.journal_entry_version_id WHERE ${this.eligibility(auth.userId, request, historical)} AND ${this.compatible()}) AS present`,
       );
       return rows[0]!.present;
     });
@@ -229,8 +243,8 @@ export class RetrievalService {
       if (exact === false)
         await tx.$queryRaw`SELECT set_config('enable_seqscan','off',true),set_config('enable_bitmapscan','off',true),set_config('enable_sort','off',true),set_config('jit','off',true)`;
       const query = Prisma.sql`WITH nearest AS MATERIALIZED (
-        SELECT d.id,COALESCE(d.memory_id,d.goal_id,d.project_id) AS "sourceId",COALESCE(d.memory_version_id::text,g.version::text,p.version::text) AS "sourceVersionId",CASE WHEN d.memory_id IS NOT NULL THEN 'MEMORY' WHEN d.goal_id IS NOT NULL THEN 'GOAL' ELSE 'PROJECT' END AS "sourceType",d.embedding <=> ${literal}::vector AS distance
-        FROM search_documents d LEFT JOIN memories m ON m.id=d.memory_id LEFT JOIN messages msg ON msg.id=d.message_id LEFT JOIN goals g ON g.id=d.goal_id LEFT JOIN projects p ON p.id=d.project_id LEFT JOIN conversations c ON c.id=msg.conversation_id
+        SELECT d.id,COALESCE(d.memory_id,d.goal_id,d.project_id,d.journal_entry_id) AS "sourceId",COALESCE(d.memory_version_id::text,g.version::text,p.version::text,d.journal_entry_version_id::text) AS "sourceVersionId",CASE WHEN d.memory_id IS NOT NULL THEN 'MEMORY' WHEN d.goal_id IS NOT NULL THEN 'GOAL' WHEN d.project_id IS NOT NULL THEN 'PROJECT' ELSE 'JOURNAL' END AS "sourceType",d.embedding <=> ${literal}::vector AS distance
+        FROM search_documents d LEFT JOIN memories m ON m.id=d.memory_id LEFT JOIN messages msg ON msg.id=d.message_id LEFT JOIN goals g ON g.id=d.goal_id LEFT JOIN projects p ON p.id=d.project_id LEFT JOIN conversations c ON c.id=msg.conversation_id LEFT JOIN journal_entries j ON j.id=d.journal_entry_id LEFT JOIN journal_entry_versions jv ON jv.id=d.journal_entry_version_id
         WHERE ${this.eligibility(auth.userId, request, historical)} AND ${this.compatible()}
         ORDER BY d.embedding <=> ${literal}::vector LIMIT ${this.env.semanticCandidates}
       ) SELECT id,"sourceId","sourceVersionId","sourceType",(1-distance)::float8 AS score FROM nearest ORDER BY distance,"sourceId"`;
@@ -361,7 +375,15 @@ export class RetrievalService {
                   select: { id: true },
                 }))),
           ));
-        if (!eligibleMemory && !eligibleStructured)
+        const eligibleJournal =
+          scope.journal &&
+          (await this.uow.run(auth, async (tx) => {
+            const rows = await tx.$queryRaw<
+              { present: boolean }[]
+            >`SELECT EXISTS(SELECT 1 FROM journal_entries j WHERE j.user_id=${auth.userId}::uuid AND NOT EXISTS(SELECT 1 FROM search_documents d WHERE d.user_id=j.user_id AND d.journal_entry_id=j.id AND d.journal_material_revision=j.material_revision AND d.index_version=${JOURNAL_INDEX_VERSION} AND d.embedding_skip_reason='INPUT_TOO_LARGE' AND d.embedding_skip_content_hash=d.content_hash AND d.embedding_skip_config_hash=${journalSkipConfigHash(this.env)})) AS present`;
+            return rows[0]!.present;
+          }));
+        if (!eligibleMemory && !eligibleStructured && !eligibleJournal)
           degradedReason = 'NO_ELIGIBLE_SEMANTIC_SOURCES';
       }
       const combined = new Map<
@@ -402,7 +424,11 @@ export class RetrievalService {
                 id: { in: candidates.map((c) => c.id) },
                 userId: auth.userId,
                 indexVersion: {
-                  in: [INDEX_VERSION, GOAL_PROJECT_INDEX_VERSION],
+                  in: [
+                    INDEX_VERSION,
+                    GOAL_PROJECT_INDEX_VERSION,
+                    JOURNAL_INDEX_VERSION,
+                  ],
                 },
               },
             })
@@ -465,6 +491,37 @@ export class RetrievalService {
             })
           ).map((p) => [p.id, p]),
         );
+        const journals = new Map(
+          (
+            await tx.journalEntry.findMany({
+              where: {
+                userId: auth.userId,
+                id: {
+                  in: candidates
+                    .filter((c) => c.sourceType === 'JOURNAL')
+                    .map((c) => c.sourceId),
+                },
+              },
+              include: { currentVersion: true },
+            })
+          ).map((j) => [j.id, j]),
+        );
+        const journalVersions = new Map(
+          (
+            await tx.journalEntryVersion.findMany({
+              where: {
+                userId: auth.userId,
+                id: {
+                  in: candidates
+                    .filter(
+                      (c) => c.sourceType === 'JOURNAL' && c.sourceVersionId,
+                    )
+                    .map((c) => c.sourceVersionId!),
+                },
+              },
+            })
+          ).map((v) => [v.id, v]),
+        );
         const conversations = new Map(
           (
             await tx.conversation.findMany({
@@ -518,6 +575,39 @@ export class RetrievalService {
                 createdAt: v.createdAt.toISOString(),
                 validFrom: v.validFrom?.toISOString() ?? null,
                 validUntil: v.validUntil?.toISOString() ?? null,
+              },
+            };
+          } else if (c.sourceType === 'JOURNAL') {
+            const j = journals.get(c.sourceId),
+              v = journalVersions.get(c.sourceVersionId!);
+            if (
+              !scope.journal ||
+              !j?.currentVersion ||
+              !v ||
+              v.journalEntryId !== j.id ||
+              v.materialRevision !== j.materialRevision ||
+              doc.journalMaterialRevision !== j.materialRevision ||
+              doc.journalEntryVersionId !== v.id ||
+              (await searchableJournal(v)) !== doc.searchableText
+            )
+              continue;
+            multiplier = metadataMultiplier(false, false, 1, v.entryDate, now);
+            hit = {
+              sourceType: 'JOURNAL',
+              sourceId: j.id,
+              sourceVersionId: v.id,
+              journalMaterialRevision: v.materialRevision,
+              contentOrSnippet: doc.searchableText,
+              truncated: false,
+              retrievalChannels: [],
+              fusedScore: 0,
+              rank: 0,
+              canonicalMetadata: {
+                title: v.title ?? undefined,
+                entryDate: v.entryDate.toISOString().slice(0, 10),
+                tags: j.currentVersion.tags,
+                createdAt: j.createdAt.toISOString(),
+                updatedAt: j.updatedAt.toISOString(),
               },
             };
           } else if (c.sourceType === 'GOAL' || c.sourceType === 'PROJECT') {

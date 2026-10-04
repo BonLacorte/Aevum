@@ -89,6 +89,8 @@ model MemoryProjectRelation {
 }
 
 model JournalEntry {
+  searchDocuments SearchDocument[]
+  generationEvidence GenerationEvidence[]
   id String @id @default(uuid(7)) @db.Uuid
   userId String @map("user_id") @db.Uuid
   currentVersionId String? @map("current_version_id") @db.Uuid
@@ -107,6 +109,9 @@ model JournalEntry {
   @@map("journal_entries")
 }
 model JournalEntryVersion {
+  searchDocuments SearchDocument[]
+  generationEvidence GenerationEvidence[]
+  @@unique([id, journalEntryId, userId, materialRevision], map: "journal_versions_material_key")
   id String @id @default(uuid(7)) @db.Uuid
   userId String @map("user_id") @db.Uuid
   journalEntryId String @map("journal_entry_id") @db.Uuid
@@ -157,6 +162,17 @@ enum EvidenceChannel {
   @@map("evidence_channel")
 }
 model GenerationEvidence {
+  journalEntryId String? @map("journal_entry_id") @db.Uuid
+  journalEntryVersionId String? @map("journal_entry_version_id") @db.Uuid
+  journalMaterialRevision Int? @map("journal_material_revision")
+  journalPartial Boolean? @map("journal_partial")
+  journalBodyStart Int? @map("journal_body_start")
+  journalBodyEnd Int? @map("journal_body_end")
+  journalEntry JournalEntry? @relation(fields: [journalEntryId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)
+  journalEntryVersion JournalEntryVersion? @relation(fields: [journalEntryVersionId, journalEntryId, userId, journalMaterialRevision], references: [id, journalEntryId, userId, materialRevision], onDelete: Restrict, onUpdate: Restrict, map: "evidence_journal_version_fk")
+  @@unique([generationAttemptId, journalEntryId])
+  @@index([userId, journalEntryId])
+  @@index([userId, journalEntryVersionId])
   goalId String? @map("goal_id") @db.Uuid
   goalVersion Int? @map("goal_version")
   projectId String? @map("project_id") @db.Uuid
@@ -539,6 +555,7 @@ model MemoryProvenance {
   @@map("memory_provenance")
 }
 model Job {
+  journalDocument SearchDocument? @relation("JournalDocumentJobs", fields: [searchDocumentId, sourceJournalEntryId, userId], references: [id, journalEntryId, userId], onDelete: Restrict, onUpdate: Restrict)
   sourceJournalEntryId String? @map("source_journal_entry_id") @db.Uuid
   sourceJournalEntryVersionId String? @map("source_journal_entry_version_id") @db.Uuid
   sourceJournalRevision Int? @map("source_journal_revision")
@@ -599,6 +616,18 @@ model Job {
 }
 
 model SearchDocument {
+  journalEntryId String? @map("journal_entry_id") @db.Uuid
+  journalEntryVersionId String? @map("journal_entry_version_id") @db.Uuid
+  journalMaterialRevision Int? @map("journal_material_revision")
+  embeddingSkipReason String? @map("embedding_skip_reason") @db.VarChar(64)
+  embeddingSkipContentHash String? @map("embedding_skip_content_hash") @db.Char(64)
+  embeddingSkipConfigHash String? @map("embedding_skip_config_hash") @db.Char(64)
+  journalEntry JournalEntry? @relation(fields: [journalEntryId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)
+  journalEntryVersion JournalEntryVersion? @relation(fields: [journalEntryVersionId, journalEntryId, userId, journalMaterialRevision], references: [id, journalEntryId, userId, materialRevision], onDelete: Restrict, onUpdate: Restrict, map: "search_documents_journal_version_fk")
+  journalJobs Job[] @relation("JournalDocumentJobs")
+  @@unique([userId, journalEntryId])
+  @@unique([id, journalEntryId, userId])
+  @@index([journalEntryVersionId])
   goalId String? @map("goal_id") @db.Uuid
   projectId String? @map("project_id") @db.Uuid
   goal Goal? @relation(fields: [goalId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)

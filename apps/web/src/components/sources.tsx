@@ -82,8 +82,9 @@ export function Sources({
           {open && (
             <section id={id} aria-label="Response sources" aria-busy={loading}>
               <p>
-                These are the personal Memory, Goal, Project and conversation
-                sources Aevum provided to the model for this response.
+                These are the personal Memory, Journal, Goal, Project and
+                conversation sources Aevum provided to the model for this
+                response.
               </p>
               {loading && <p role="status">Loading sources…</p>}
               {error && <p role="alert">{error}</p>}
@@ -91,11 +92,13 @@ export function Sources({
               {data?.data.map((source) => (
                 <article key={source.label} className="source-item">
                   <h4>
-                    {source.snapshot
-                      ? `${source.kind === 'GOAL' ? 'Goal' : 'Project'} · ${source.snapshot.title}`
-                      : source.kind === 'MEMORY'
-                        ? `Memory · ${source.memoryType} · Version ${source.memoryVersion}`
-                        : source.conversationTitle || 'Conversation'}
+                    {source.journalSnapshot
+                      ? `Journal · ${source.journalSnapshot.title ?? 'Untitled entry'}`
+                      : source.snapshot
+                        ? `${source.kind === 'GOAL' ? 'Goal' : 'Project'} · ${source.snapshot.title}`
+                        : source.kind === 'MEMORY'
+                          ? `Memory · ${source.memoryType} · Version ${source.memoryVersion}`
+                          : source.conversationTitle || 'Conversation'}
                   </h4>
                   {source.historical && (
                     <p>Historical version used for this response</p>
@@ -106,18 +109,39 @@ export function Sources({
                       version used.
                     </p>
                   )}
-                  <time dateTime={source.createdAt}>
-                    {new Date(source.createdAt).toLocaleString(locale, {
-                      timeZone: timezone,
-                    })}
-                  </time>
+                  {source.journalSnapshot ? (
+                    <time dateTime={source.journalSnapshot.entryDate}>
+                      {source.journalSnapshot.entryDate}
+                    </time>
+                  ) : (
+                    <time dateTime={source.createdAt}>
+                      {new Date(source.createdAt).toLocaleString(locale, {
+                        timeZone: timezone,
+                      })}
+                    </time>
+                  )}
                   {source.validFrom && (
                     <p>
                       From {source.validFrom}
                       {source.validUntil ? ` to ${source.validUntil}` : ''}
                     </p>
                   )}
-                  {source.snapshot ? (
+                  {source.journalSnapshot ? (
+                    <>
+                      {source.journalPartial && (
+                        <p>
+                          Partial excerpt — only this portion was supplied to
+                          the model.
+                        </p>
+                      )}
+                      <Markdown>{source.journalSnapshot.body}</Markdown>
+                      <a
+                        href={`/journal?entry=${source.journalEntryId}&version=${source.journalEntryVersionId}`}
+                      >
+                        Open exact Journal version
+                      </a>
+                    </>
+                  ) : source.snapshot ? (
                     <>
                       <p>Status when supplied: {source.snapshot.status}</p>
                       {source.snapshot.targetDate && (
@@ -133,22 +157,26 @@ export function Sources({
                   )}
                   <a
                     href={
-                      source.kind === 'GOAL'
-                        ? `/goals?goal=${source.goalId}`
-                        : source.kind === 'PROJECT'
-                          ? `/projects?project=${source.projectId}`
-                          : source.kind === 'MEMORY'
-                            ? `/memories?memory=${source.memoryId}&version=${source.memoryVersionId}`
-                            : `/?conversation=${source.conversationId}&message=${source.messageId}`
+                      source.kind === 'JOURNAL'
+                        ? `/journal?entry=${source.journalEntryId}`
+                        : source.kind === 'GOAL'
+                          ? `/goals?goal=${source.goalId}`
+                          : source.kind === 'PROJECT'
+                            ? `/projects?project=${source.projectId}`
+                            : source.kind === 'MEMORY'
+                              ? `/memories?memory=${source.memoryId}&version=${source.memoryVersionId}`
+                              : `/?conversation=${source.conversationId}&message=${source.messageId}`
                     }
                   >
-                    {source.kind === 'GOAL'
-                      ? 'Open current Goal'
-                      : source.kind === 'PROJECT'
-                        ? 'Open current Project'
-                        : source.kind === 'MEMORY'
-                          ? 'Open Memory version'
-                          : 'Open conversation message'}
+                    {source.kind === 'JOURNAL'
+                      ? 'Open current Journal entry'
+                      : source.kind === 'GOAL'
+                        ? 'Open current Goal'
+                        : source.kind === 'PROJECT'
+                          ? 'Open current Project'
+                          : source.kind === 'MEMORY'
+                            ? 'Open Memory version'
+                            : 'Open conversation message'}
                   </a>
                 </article>
               ))}

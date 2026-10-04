@@ -2,7 +2,7 @@
 
 Approved under DEC-516–575 and the Set 20 implementation amendment. This extends conversation-v2 without changing the Phase 2 provider request boundary: stateless Responses, `store:false`, server-owned model/reasoning/output limits, no tools or provider conversation state.
 
-Executable instructions and serializer: `apps/api/src/generation/personal-context.ts`. Previous conversation-v2/personal-context-v1 executable behavior remains in `personal-context-legacy.ts`; conversation-v1 remains in the original context builder.
+Executable instructions and serializer: `apps/api/src/generation/personal-context-v2.ts`. Previous conversation-v2/personal-context-v1 executable behavior remains in `personal-context-legacy.ts`; conversation-v1 remains in the original context builder.
 
 ## Trusted instructions
 

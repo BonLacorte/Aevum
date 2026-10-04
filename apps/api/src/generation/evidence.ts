@@ -1,3 +1,7 @@
+import {
+  prepareJournalEvidence,
+  journalEvidenceText,
+} from './journal-evidence';
 import { goalEvidence, projectEvidence } from '../search/text';
 import { Inject, Injectable } from '@nestjs/common';
 import type { AuthContext } from '../auth/auth-context';
@@ -25,7 +29,7 @@ export function watchEvidence(attemptId: string, cancel: () => void) {
   };
 }
 // Called under the same owner lock as canonical deletion and finalization.
-export async function removeEvidence(
+export async function invalidateEvidence(
   tx: Prisma.TransactionClient,
   userId: string,
   filter: Prisma.GenerationEvidenceWhereInput,
@@ -45,7 +49,16 @@ export async function removeEvidence(
     },
     data: { failureCode: 'AI_CONTEXT_CHANGED' },
   });
-  await tx.generationEvidence.deleteMany({ where });
+}
+export async function removeEvidence(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  filter: Prisma.GenerationEvidenceWhereInput,
+) {
+  await invalidateEvidence(tx, userId, filter);
+  await tx.generationEvidence.deleteMany({
+    where: { AND: [{ userId }, filter] },
+  });
 }
 export type PreparedContext = {
   manifest: GenerationEvidence[];
@@ -216,7 +229,46 @@ export class EvidenceService {
             })
           ).map((p) => [p.id, p]),
         );
-        const hydrated = hits.filter((h) => {
+        const journals = new Map(
+          (
+            await tx.journalEntryVersion.findMany({
+              where: {
+                userId: auth.userId,
+                id: {
+                  in: hits
+                    .filter((h) => h.sourceType === 'JOURNAL')
+                    .map((h) => h.sourceVersionId!),
+                },
+              },
+              include: { entry: true },
+            })
+          ).map((v) => [v.id, v]),
+        );
+        const preparedHits: RetrievalHit[] = [];
+        for (const h of hits) {
+          if (h.sourceType !== 'JOURNAL') {
+            preparedHits.push(h);
+            continue;
+          }
+          const v = journals.get(h.sourceVersionId!);
+          if (
+            !v ||
+            v.journalEntryId !== h.sourceId ||
+            v.entry.materialRevision !== h.journalMaterialRevision ||
+            v.materialRevision !== h.journalMaterialRevision
+          )
+            continue;
+          const prepared = await prepareJournalEvidence(
+            h,
+            v,
+            query,
+            base.model,
+          );
+          if (prepared) preparedHits.push(prepared);
+          assertTime();
+        }
+        const hydrated = preparedHits.filter((h) => {
+          if (h.sourceType === 'JOURNAL') return true;
           if (h.sourceType === 'GOAL') {
             const g = goals.get(h.sourceId);
             return (
@@ -260,6 +312,13 @@ export class EvidenceService {
                 generationAttemptId: attempt.id,
                 ordinal: index + 1,
                 evidenceLabel: `E${index + 1}`,
+                journalEntryId: h.sourceType === 'JOURNAL' ? h.sourceId : null,
+                journalEntryVersionId:
+                  h.sourceType === 'JOURNAL' ? h.sourceVersionId : null,
+                journalMaterialRevision: h.journalMaterialRevision ?? null,
+                journalPartial: h.journalPartial ?? null,
+                journalBodyStart: h.journalBodyStart ?? null,
+                journalBodyEnd: h.journalBodyEnd ?? null,
                 memoryId: h.sourceType === 'MEMORY' ? h.sourceId : null,
                 memoryVersionId:
                   h.sourceType === 'MEMORY' ? h.sourceVersionId : null,
@@ -322,6 +381,8 @@ export class EvidenceService {
         message: true,
         goal: true,
         project: true,
+        journalEntry: true,
+        journalEntryVersion: true,
       },
     });
     if (rows.length !== manifest.length) return false;
@@ -340,9 +401,27 @@ export class EvidenceService {
         r.goalVersion !== original.goalVersion ||
         r.projectId !== original.projectId ||
         r.projectVersion !== original.projectVersion ||
+        r.journalEntryId !== original.journalEntryId ||
+        r.journalEntryVersionId !== original.journalEntryVersionId ||
+        r.journalMaterialRevision !== original.journalMaterialRevision ||
+        r.journalPartial !== original.journalPartial ||
+        r.journalBodyStart !== original.journalBodyStart ||
+        r.journalBodyEnd !== original.journalBodyEnd ||
         r.messageId !== original.messageId
       )
         return false;
+      if (r.journalEntryId)
+        return (
+          r.journalEntry?.userId === userId &&
+          r.journalEntry.materialRevision === r.journalMaterialRevision &&
+          !!r.journalEntryVersion &&
+          journalEvidenceText(
+            r.journalEntryVersion,
+            !!r.journalPartial,
+            r.journalBodyStart,
+            r.journalBodyEnd,
+          ) === original.evidenceText
+        );
       if (r.goalId)
         return (
           r.goal?.userId === userId &&

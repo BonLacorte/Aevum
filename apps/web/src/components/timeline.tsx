@@ -68,7 +68,8 @@ export function Timeline() {
         <h1>Timeline</h1>
         <p>
           Creation and the latest lifecycle state of your surviving Goals and
-          Projects. This is not a complete history of changes.
+          Projects, and your dated Journal entries. This is not a complete
+          history of changes.
         </p>
       </header>
       {error && (
@@ -85,9 +86,7 @@ export function Timeline() {
         </div>
       )}
       {busy && <p role="status">Loading Timeline…</p>}
-      {data && !data.data.length && !busy && (
-        <p>No Goal or Project entries yet.</p>
-      )}
+      {data && !data.data.length && !busy && <p>No Timeline entries yet.</p>}
       <ol
         className="timeline-list"
         aria-label="Timeline entries"
@@ -95,19 +94,30 @@ export function Timeline() {
       >
         {data?.data.map((e) => (
           <li key={e.key} className="knowledge-card">
-            <time dateTime={e.occurredAt}>
-              {new Date(e.occurredAt).toLocaleString(undefined, {
-                timeZone: data.timezone,
-              })}
+            <time
+              dateTime={e.precision === 'DATE' ? e.entryDate : e.occurredAt}
+            >
+              {e.precision === 'DATE'
+                ? e.entryDate
+                : new Date(e.occurredAt).toLocaleString(undefined, {
+                    timeZone: data.timezone,
+                  })}
             </time>
             <h2>
-              <Link href={e.href}>{e.title}</Link>
+              <Link href={e.href}>{e.title ?? 'Untitled entry'}</Link>
             </h2>
             <p>
-              {e.kind === 'GOAL' ? 'Goal' : 'Project'} ·{' '}
-              {e.event === 'CREATED'
-                ? 'Created'
-                : `Status set to ${e.currentStatus}`}
+              {e.kind === 'JOURNAL'
+                ? 'Journal'
+                : e.kind === 'GOAL'
+                  ? 'Goal'
+                  : 'Project'}{' '}
+              ·{' '}
+              {e.event === 'ENTRY'
+                ? 'Journal entry'
+                : e.event === 'CREATED'
+                  ? 'Created'
+                  : `Status set to ${e.currentStatus}`}
             </p>
             {e.event === 'CREATED' && (
               <p className="surface-label">Current status: {e.currentStatus}</p>

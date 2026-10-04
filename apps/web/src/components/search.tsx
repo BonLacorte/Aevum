@@ -7,6 +7,7 @@ const statuses = {
   MEMORY: ['ACTIVE', 'ARCHIVED', 'SUPERSEDED'],
   GOAL: ['ACTIVE', 'COMPLETED', 'ABANDONED'],
   PROJECT: ['ACTIVE', 'PAUSED', 'COMPLETED', 'ARCHIVED'],
+  JOURNAL: [],
   MESSAGE: ['active', 'archived'],
 };
 export function Search() {
@@ -98,7 +99,10 @@ export function Search() {
     <main className="knowledge-main">
       <header>
         <h1>Search</h1>
-        <p>Find your Memories, Goals, Projects and conversation messages.</p>
+        <p>
+          Find your Memories, Goals, Projects, Journal entries and conversation
+          messages.
+        </p>
       </header>
       <form onSubmit={submit} className="search-form">
         <label htmlFor="search-query">Search your context</label>
@@ -132,7 +136,7 @@ export function Search() {
               ))}
             </select>
           </label>
-          {kind !== 'ALL' && (
+          {kind !== 'ALL' && kind !== 'JOURNAL' && (
             <label>
               {kind === 'MESSAGE' ? 'Conversation state' : 'Status'}
               <select
@@ -179,8 +183,12 @@ export function Search() {
               {r.archived ? ' · Archived conversation' : ''}
             </p>
             <h2>
-              <Link href={r.href}>{r.title}</Link>
+              <Link href={r.href}>{r.title ?? 'Untitled Journal entry'}</Link>
             </h2>
+            <p>
+              {r.entryDate}
+              {r.tags?.length ? ` · ${r.tags.join(', ')}` : ''}
+            </p>
             <p className="search-snippet">{r.snippet}</p>
             {r.targetDate && <p>Target date: {r.targetDate}</p>}
             <time dateTime={r.updatedAt ?? r.createdAt}>

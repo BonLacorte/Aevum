@@ -114,6 +114,10 @@ export function Journal() {
         if (!c.signal.aborted) report(e);
       });
     const q = new URLSearchParams(window.location.search);
+    if (q.get('new') === '1' && !q.get('entry'))
+      void Promise.resolve().then(() => {
+        if (!c.signal.aborted) setEditing('create');
+      });
     if (q.get('entry'))
       void Promise.resolve()
         .then(() => {
