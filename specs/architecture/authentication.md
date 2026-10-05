@@ -98,6 +98,10 @@ State-changing cookie-authenticated requests require:
 
 The CSRF token is not authentication authority.
 
+Set 23's [approved amendment](../decisions/phase-8-set-23-implementation-amendment.md) permits an export-only native form to submit exactly one `csrfToken` field in `application/x-www-form-urlencoded`. Origin, authenticated Session and timing-safe verification still apply; no query token is accepted. All other mutations retain header CSRF. Export revalidates live Session/account state outside its read-only content snapshot before every page and immediately before completion.
+
+Workspace reset deletes every Session and preserves User/AuthIdentity/profile. Full account deletion also removes AuthIdentity and User. Both clear browser Session/flow cookies after commit. A callback that observed an existing identity but loses that account before its authoritative locked re-read fails with `OAUTH_FLOW_STALE`; it cannot recreate the account in that callback. A fresh verified sign-in initially finding no identity may register a new UUID. No Google revocation or new authentication system is introduced.
+
 ## Authorization
 
 Every personal operation derives `userId` from the server-validated Session.

@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
+import { DataPrivacy } from './data-privacy';
+import { privacySignal } from '../lib/privacy-state';
 
 interface Profile {
   id: string;
@@ -18,6 +20,9 @@ async function call(path: string, init: RequestInit = {}) {
     ...init,
     credentials: 'include',
     cache: 'no-store',
+    signal: init.signal
+      ? AbortSignal.any([init.signal, privacySignal()])
+      : privacySignal(),
   });
 }
 export function Account() {
@@ -250,6 +255,7 @@ export function Account() {
               Sign out everywhere
             </button>
           </div>
+          <DataPrivacy email={profile.email} />
         </>
       )}
       {notice && <p role="status">{notice}</p>}

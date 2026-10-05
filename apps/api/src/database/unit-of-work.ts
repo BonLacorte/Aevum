@@ -4,13 +4,20 @@ import { Prisma } from '../generated/prisma/client';
 import type { AuthContext } from '../auth/auth-context';
 import { unauthorized } from '../http/problem';
 
+type WorkOptions = {
+  timeoutMs?: number;
+  maxAttempts?: number;
+  lockTimeoutMs?: number;
+  transactionTimeoutMs?: number;
+};
+
 @Injectable()
 export class UnitOfWork {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
   async retry<T>(
     work: (tx: Prisma.TransactionClient) => Promise<T>,
-    options: { timeoutMs?: number; maxAttempts?: number } = {},
+    options: WorkOptions = {},
   ): Promise<T> {
     for (let attempt = 0; ; attempt++) {
       try {
@@ -19,9 +26,11 @@ export class UnitOfWork {
           maxWait: options.timeoutMs
             ? Math.max(1, Math.floor(options.timeoutMs / 4))
             : 10000,
-          timeout: options.timeoutMs
-            ? Math.max(1, Math.floor((options.timeoutMs * 3) / 4))
-            : 10000,
+          timeout:
+            options.transactionTimeoutMs ??
+            (options.timeoutMs
+              ? Math.max(1, Math.floor((options.timeoutMs * 3) / 4))
+              : 10000),
         });
       } catch (error) {
         if (
@@ -42,9 +51,11 @@ export class UnitOfWork {
   async run<T>(
     auth: AuthContext,
     work: (tx: Prisma.TransactionClient) => Promise<T>,
-    options: { timeoutMs?: number; maxAttempts?: number } = {},
+    options: WorkOptions = {},
   ): Promise<T> {
     return this.retry(async (tx) => {
+      if (options.lockTimeoutMs)
+        await tx.$queryRaw`SELECT set_config('lock_timeout', ${String(options.lockTimeoutMs)}, true)`;
       // One user's writes serialize across API processes, including session revocation.
       await this.lockUser(tx, auth.userId);
       const now = new Date();

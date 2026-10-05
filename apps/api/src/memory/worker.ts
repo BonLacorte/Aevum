@@ -363,7 +363,7 @@ export class MemoryWorker
           ? error
           : new MemoryFailure('MEMORY_PROCESSING_FAILED', true);
       await this.fail(job, failure);
-      this.logger.warn({ jobId: job.id, code: failure.code });
+      this.logger.warn({ code: failure.code });
     } finally {
       clearInterval(heartbeat);
     }

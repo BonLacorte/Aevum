@@ -808,7 +808,6 @@ export class GenerationService implements OnApplicationBootstrap {
       Logger.log(
         {
           requestId,
-          generationAttemptId: attempt.id,
           provider: result.provider,
           model: result.model,
           latencyMs: this.runtime.now() - started,
@@ -856,7 +855,6 @@ export class GenerationService implements OnApplicationBootstrap {
       Logger.warn(
         {
           requestId,
-          generationAttemptId: attempt.id,
           code,
           latencyMs: this.runtime.now() - started,
         },

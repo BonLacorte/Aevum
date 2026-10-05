@@ -12,6 +12,7 @@ import type { AuthenticatedRequest } from './auth-context';
 import type { Response } from 'express';
 import { equalToken } from '../http/crypto';
 import { Problem } from '../http/problem';
+import { EXPORT_FORM, exportCsrf } from '../privacy/form-csrf';
 
 @Injectable()
 export class SessionBoundaryGuard implements CanActivate {
@@ -34,7 +35,12 @@ export class SessionBoundaryGuard implements CanActivate {
     request.auth = await this.sessions.authenticate(request, response);
     if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method)) {
       const origin = request.headers.origin;
-      const csrf = request.headers['x-csrf-token'];
+      const csrf = this.reflector.get<boolean>(
+        EXPORT_FORM,
+        context.getHandler(),
+      )
+        ? exportCsrf(request)
+        : request.headers['x-csrf-token'];
       if (
         !origin ||
         !this.env.webOrigins.includes(origin) ||

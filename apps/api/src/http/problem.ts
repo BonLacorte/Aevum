@@ -7,6 +7,8 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { Prisma } from '../generated/prisma/client';
+import type { Environment } from '../config/environment';
+import { clearCookie } from '../auth/cookies';
 
 export class Problem extends HttpException {
   constructor(
@@ -44,6 +46,7 @@ const titles: Record<number, string> = {
 
 @Catch()
 export class ProblemFilter implements ExceptionFilter {
+  constructor(private readonly environment?: Environment) {}
   catch(exception: unknown, host: ArgumentsHost): void {
     const response = host.switchToHttp().getResponse<Response>();
     const request = host
@@ -106,6 +109,8 @@ export class ProblemFilter implements ExceptionFilter {
       code = 'REQUEST_TOO_LARGE';
       detail = 'The request body exceeds the allowed size.';
     }
+    if (status === 401 && this.environment)
+      clearCookie(response, this.environment, 'session');
     if (status >= 500)
       Logger.error(
         JSON.stringify({ requestId: request.requestId, code }),

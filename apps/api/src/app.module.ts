@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { PrivacyModule } from './privacy/module';
 import { JournalModule } from './journal/module';
 import { GoalsProjectsModule } from './goals-projects/module';
 import { AuthBoundaryModule } from './auth/auth-boundary.module';
@@ -11,6 +12,7 @@ import { SurfacesModule } from './surfaces/module';
 
 @Module({
   imports: [
+    PrivacyModule,
     JournalModule,
     SurfacesModule,
     GoalsProjectsModule,

@@ -76,7 +76,10 @@ export class SessionService {
       },
       data: { lastSeenAt: now, expiresAt },
     });
-    if (touched.count !== 1) throw unauthorized();
+    if (touched.count !== 1) {
+      clearCookie(response, this.env, 'session');
+      throw unauthorized();
+    }
     writeCookie(response, this.env, 'session', raw, expiresAt);
     return {
       userId: session.userId,
@@ -97,6 +100,7 @@ export class SessionService {
     const expiresAt = new Date(
       now.getTime() + this.env.sessionIdleSeconds * 1000,
     );
+    let observedExisting = false;
     await this.uow.retry(async (tx) => {
       const identity = await tx.authIdentity.findUnique({
         where: {
@@ -108,11 +112,27 @@ export class SessionService {
         include: { user: true },
       });
       let userId: string;
+      if (!identity && observedExisting)
+        throw new Problem(
+          401,
+          'OAUTH_FLOW_STALE',
+          'This account changed during sign-in. Please sign in again.',
+        );
       if (identity) {
+        observedExisting = true;
         await this.uow.lockUser(tx, identity.userId);
-        const user = await tx.user.findUniqueOrThrow({
+        const user = await tx.user.findUnique({
           where: { id: identity.userId },
         });
+        const currentIdentity = await tx.authIdentity.findUnique({
+          where: { id: identity.id },
+        });
+        if (!user || !currentIdentity)
+          throw new Problem(
+            401,
+            'OAUTH_FLOW_STALE',
+            'This account changed during sign-in. Please sign in again.',
+          );
         if (user.status !== 'ACTIVE')
           throw new Problem(
             403,

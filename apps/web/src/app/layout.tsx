@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { KnowledgeNav } from '../components/knowledge-nav';
+import { PrivacyBoundary } from '../components/privacy-boundary';
 
 export const metadata: Metadata = {
   title: 'Aevum — Your space',
@@ -16,7 +17,7 @@ export default function RootLayout({
         <div className="global-knowledge-nav">
           <KnowledgeNav />
         </div>
-        {children}
+        <PrivacyBoundary>{children}</PrivacyBoundary>
       </body>
     </html>
   );

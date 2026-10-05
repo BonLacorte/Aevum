@@ -142,6 +142,8 @@ Phase 3 Memory management and processing are documented in [docs/phase-3.md](doc
 
 ## Implementation references
 
+Phase 8 / Set 23 adds **Data & Privacy** to `/account`: streamed JSONL export, atomic workspace reset, and account deletion. See [docs/phase-8-set-23.md](docs/phase-8-set-23.md) for formats, configuration, confirmation and retry semantics, and provider-free validation. Reset preserves profile/identity but signs out every Session; account deletion removes the Aevum identity too. There is no import, recovery period, server export archive, new dependency or migration.
+
 Phase 6 / Set 19 canonical Goals, Projects, mandatory hierarchy and manual Memory links are documented in [docs/phase-6-set-19.md](docs/phase-6-set-19.md). Use `/goals` and `/projects`; run `pnpm goals:validate-migrations` for fresh and populated Phase 5 upgrade checks. No provider calls or later-set integrations are needed.
 
 Phase 6 / Set 20 adds Goal/Project indexing and RAG/Sources, `/search`, `/today` and the limited `/timeline`. See [docs/phase-6-set-20.md](docs/phase-6-set-20.md) for contracts, configuration, operator commands and provider-free validation. Run `pnpm set20:validate-migrations` for fresh/populated Set 19 upgrades. Embeddings remain disabled by default.

@@ -111,7 +111,7 @@ Successful synchronous permanent delete: `204 No Content`.
 
 Later retry or another user's hidden resource: `404`.
 
-Long-running erasure may return `202 Accepted`.
+Set 23 workspace reset and account deletion are synchronous, single owner-locked transactions and return `204` only after commit. There is no `202`/Job fallback. They require exact confirmation but no Idempotency-Key or resource version, and retain no receipt/tombstone. After success the old Session returns `401`; an uncertain network outcome must not be automatically replayed or inferred from a later `401`.
 
 Do not expose a generic public `/jobs` API.
 
@@ -124,6 +124,8 @@ Authenticated browser CORS:
 - never wildcard `*`.
 
 Mutations require valid Session, allowed Origin, and session-bound CSRF token/header.
+
+The approved Set 23 exception is only `POST /api/v1/privacy/export`: native browser downloads may submit `application/x-www-form-urlencoded` containing exactly one string `csrfToken` field. Unknown/duplicate fields and all query parameters are rejected. Exact Origin and timing-safe Session-bound CSRF verification remain mandatory. JSON clients send `{}` with the existing header. The response is streamed UTF-8 `application/x-ndjson`, not a JSON array; it is no-store and requires a final completion marker. See [privacy finalization](privacy-finalization.md).
 
 ## OpenAPI
 

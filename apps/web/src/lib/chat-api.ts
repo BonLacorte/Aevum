@@ -1,4 +1,5 @@
 import type { ChatGenerationEvent } from '@aevum/shared';
+import { privacySignal, clearPersonalState } from './privacy-state';
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -15,8 +16,12 @@ export async function api(path: string, init: RequestInit = {}) {
     ...init,
     credentials: 'include',
     cache: 'no-store',
+    signal: init.signal
+      ? AbortSignal.any([init.signal, privacySignal()])
+      : privacySignal(),
   });
   if (!response.ok) {
+    if (response.status === 401) clearPersonalState(false);
     const problem = (await response.json().catch(() => ({}))) as {
       code?: string;
       detail?: string;

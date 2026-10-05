@@ -7,6 +7,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import type { Environment } from './config/environment';
 import { addMemoryOpenApi } from './memory/openapi';
 import { addGoalsProjectsOpenApi } from './goals-projects/openapi';
+import { addPrivacyOpenApi } from './privacy/openapi';
 
 export function configureApp(
   app: INestApplication,
@@ -36,7 +37,12 @@ export function configureApp(
     },
   );
   (app as NestExpressApplication).useBodyParser('json', { limit: '1mb' });
-  app.useGlobalFilters(new ProblemFilter());
+  (app as NestExpressApplication).useBodyParser('urlencoded', {
+    extended: false,
+    limit: '2kb',
+    parameterLimit: 10,
+  });
+  app.useGlobalFilters(new ProblemFilter(environment));
   app.enableCors({
     origin: environment.webOrigins,
     credentials: true,
@@ -121,6 +127,7 @@ export function configureApp(
           };
       }
     }
+    addPrivacyOpenApi(document);
     SwaggerModule.setup('api/v1/docs', app, document, {
       jsonDocumentUrl: 'api/v1/openapi.json',
     });

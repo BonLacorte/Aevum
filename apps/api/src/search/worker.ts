@@ -200,7 +200,7 @@ export class SearchWorker
         );
         await tx.$executeRaw`UPDATE jobs SET status=${followup ? 'COMPLETED' : retry ? 'PENDING' : 'FAILED'}::job_status,available_at=clock_timestamp()+(${delay} * interval '1 millisecond'),completed_at=CASE WHEN ${retry && !followup} THEN NULL ELSE clock_timestamp() END,locked_at=NULL,lock_expires_at=NULL,lease_token=NULL,last_error_code=${failure.code},version=version+1,updated_at=clock_timestamp() WHERE id=${job.id}::uuid AND status='PROCESSING' AND lease_token=${job.leaseToken}::uuid AND lock_expires_at>clock_timestamp()`;
       });
-      this.logger.warn({ jobId: job.id, code: failure.code });
+      this.logger.warn({ code: failure.code });
     } finally {
       clearInterval(heartbeat);
     }

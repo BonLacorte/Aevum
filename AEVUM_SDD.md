@@ -1,6 +1,6 @@
 # Aevum — Specification-Driven Development Specification
 
-> Phase 7 / Set 22: [DEC-636–695](specs/decisions/phase-7-set-22-decisions.md) and the [implementation amendment](specs/decisions/phase-7-set-22-implementation-amendment.md) authorize Journal retrieval, exact RAG evidence/Sources, provider-free Today and date-precision Timeline. No real provider calls or Set 23/later functionality are authorized.
+> Phase 8 / Set 23: [DEC-696–755](specs/decisions/phase-8-set-23-decisions.md) and the [implementation amendment](specs/decisions/phase-8-set-23-implementation-amendment.md) authorize portable export, atomic workspace reset/account deletion, and Data & Privacy UI. Zero migrations/dependencies; no real provider calls or Set 24/later work are authorized. Set 22 is committed as `784f1c1`.
 
 > Historical Phase 7 / Set 21: [DEC-576–635](specs/decisions/phase-7-set-21-decisions.md) and the [implementation amendment](specs/decisions/phase-7-set-21-implementation-amendment.md) authorize canonical Journal capture, immutable versions, Journal-local tags and shared Memory processing. Material revision fences extraction across tags-only saves. Direct Journal retrieval integration was outside Set 21 and is now governed by Set 22 above. Earlier phase numbering and conflicting Journal wording are superseded.
 

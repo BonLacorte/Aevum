@@ -27,3 +27,4 @@ export type {
 export * from './goals-projects';
 export * from './knowledge-surfaces';
 export * from './journal';
+export * from './privacy';

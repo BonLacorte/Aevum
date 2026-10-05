@@ -887,3 +887,29 @@ button.danger:hover:not(:disabled) {
     padding: 1rem;
   }
 }
+/* Privacy actions keep confirmation readable on narrow screens. */
+.data-privacy {
+  margin-top: 2rem;
+  border-top: 1px solid #bbb;
+  padding-top: 1rem;
+}
+.data-privacy .danger {
+  border-color: #a32929;
+}
+.data-privacy dialog {
+  max-width: min(34rem, calc(100vw - 2rem));
+  max-height: 90dvh;
+  overflow: auto;
+  padding: 1.5rem;
+  border-radius: 0.75rem;
+}
+.data-privacy dialog::backdrop {
+  background: #0008;
+}
+.data-privacy dialog input {
+  box-sizing: border-box;
+  width: 100%;
+}
+.data-privacy dialog p {
+  overflow-wrap: anywhere;
+}
