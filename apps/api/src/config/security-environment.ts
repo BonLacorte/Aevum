@@ -16,6 +16,18 @@ export function readSecurityEnvironment(
   source: NodeJS.ProcessEnv,
   production: boolean,
 ): SecurityEnvironment {
+  if (production) {
+    for (const name of [
+      'PUBLIC_API_URL',
+      'WEB_ORIGIN',
+      'WEB_ORIGINS',
+      'GOOGLE_CLIENT_ID',
+      'GOOGLE_CLIENT_SECRET',
+    ]) {
+      if (!source[name]?.trim())
+        throw new Error(`${name} is required in production.`);
+    }
+  }
   const positive = (key: string, fallback: number) => {
     const value = source[key] === undefined ? fallback : Number(source[key]);
     if (!Number.isSafeInteger(value) || value <= 0)
@@ -58,6 +70,8 @@ export function readSecurityEnvironment(
     );
   if (production && !authSecret)
     throw new Error('AUTH_SECRET is required in production.');
+  if (production && authSecret && /^(.)\1+$/.test(authSecret))
+    throw new Error('AUTH_SECRET must not be a placeholder.');
   const result = {
     publicApiUrl,
     webOrigins,
@@ -73,6 +87,17 @@ export function readSecurityEnvironment(
   };
   if (result.defaultPageSize > result.maxPageSize)
     throw new Error('DEFAULT_PAGE_SIZE must not exceed MAX_PAGE_SIZE.');
+  if (result.maxPageSize > 100)
+    throw new Error('MAX_PAGE_SIZE must not exceed 100.');
+  for (const seconds of [
+    result.sessionIdleSeconds,
+    result.sessionAbsoluteSeconds,
+    result.oauthFlowSeconds,
+    result.idempotencySeconds,
+  ]) {
+    if (!Number.isFinite(new Date(Date.now() + seconds * 1000).getTime()))
+      throw new Error('Configured expiry is outside the supported date range.');
+  }
   if (result.sessionIdleSeconds > result.sessionAbsoluteSeconds)
     throw new Error(
       'Session sliding expiry must not exceed absolute lifetime.',

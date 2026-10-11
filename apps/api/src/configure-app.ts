@@ -8,12 +8,19 @@ import type { Environment } from './config/environment';
 import { addMemoryOpenApi } from './memory/openapi';
 import { addGoalsProjectsOpenApi } from './goals-projects/openapi';
 import { addPrivacyOpenApi } from './privacy/openapi';
+import { LifecycleCoordinator } from './lifecycle/coordinator';
+import { requestBounds } from './http/request-bounds';
+import { unavailable } from './http/problem';
 
 export function configureApp(
   app: INestApplication,
   environment: Environment,
 ): void {
   app.setGlobalPrefix('api/v1');
+  const express = app.getHttpAdapter().getInstance();
+  express.disable('x-powered-by');
+  express.set('trust proxy', false);
+  const lifecycle = app.get(LifecycleCoordinator);
   const logger = new Logger('HTTP');
   app.use(
     (
@@ -25,22 +32,64 @@ export function configureApp(
       res.setHeader('X-Request-Id', req.requestId);
       res.setHeader('X-Content-Type-Options', 'nosniff');
       res.setHeader('Referrer-Policy', 'no-referrer');
+      res.setHeader('X-Frame-Options', 'DENY');
+      res.setHeader(
+        'Permissions-Policy',
+        'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+      );
+      res.setHeader('Cache-Control', 'no-store');
+      if (environment.nodeEnv === 'production')
+        res.setHeader(
+          'Content-Security-Policy',
+          "default-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+        );
+      const started = performance.now();
       // Do not log URLs, queries, headers, bodies, tokens, or user content.
-      res.on('finish', () =>
+      let logged = false;
+      const complete = () => {
+        if (logged) return;
+        logged = true;
+        const privacy = {
+          '/api/v1/privacy/export': 'PRIVACY_EXPORT',
+          '/api/v1/privacy/reset-workspace': 'PRIVACY_RESET',
+          '/api/v1/privacy/delete-account': 'PRIVACY_ACCOUNT_DELETE',
+        }[req.path];
         logger.log({
+          event:
+            privacy ??
+            (res.writableFinished ? 'HTTP_COMPLETED' : 'HTTP_ABORTED'),
           requestId: req.requestId,
           method: req.method,
           status: res.statusCode,
-        }),
-      );
-      next();
+          durationMs: Math.round(performance.now() - started),
+        });
+      };
+      res.once('finish', complete);
+      res.once('close', complete);
+      if (
+        (lifecycle.shuttingDown ||
+          (environment.nodeEnv === 'production' && !lifecycle.ready)) &&
+        ![
+          '/api/v1/health',
+          '/api/v1/health/ready',
+          '/api/v1/docs',
+          '/api/v1/openapi.json',
+        ].includes(req.path)
+      )
+        next(unavailable());
+      else next();
     },
   );
-  (app as NestExpressApplication).useBodyParser('json', { limit: '1mb' });
+  app.use(requestBounds);
+  (app as NestExpressApplication).useBodyParser('json', {
+    limit: '1mb',
+    inflate: false,
+  });
   (app as NestExpressApplication).useBodyParser('urlencoded', {
     extended: false,
     limit: '2kb',
     parameterLimit: 10,
+    inflate: false,
   });
   app.useGlobalFilters(new ProblemFilter(environment));
   app.enableCors({
@@ -55,14 +104,13 @@ export function configureApp(
     ],
     exposedHeaders: ['X-Request-Id'],
   });
-  app.enableShutdownHooks();
 
   // Swagger is local development tooling, not an authenticated domain endpoint.
   if (environment.nodeEnv !== 'production') {
     const configuration = new DocumentBuilder()
       .setTitle('Aevum API')
       .setDescription(
-        'Aevum identity, conversations, Memories, Goals, Projects, Search, Today, Timeline and NDJSON generation with stored Sources. Mutations require an allowed Origin and session-bound CSRF header. Health reports API liveness only.',
+        'Aevum identity, conversations, Journal, Memories, Goals, Projects, Search, Today, Timeline, privacy and NDJSON generation with stored Sources. Mutations require an allowed Origin and session-bound CSRF header (the export-only form alternative is documented separately). Health reports liveness; health/ready reports local persistence readiness without external provider probes.',
       )
       .setVersion('1.0.0')
       .addCookieAuth(
@@ -102,6 +150,7 @@ export function configureApp(
         if (!operation) continue;
         const publicRoute =
           path.endsWith('/health') ||
+          path.endsWith('/health/ready') ||
           path.endsWith('/auth/google') ||
           path.endsWith('/auth/google/callback');
         if (!publicRoute)

@@ -19,19 +19,24 @@ export function Search() {
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   const [timezone, setTimezone] = useState('UTC');
+  const [profileError, setProfileError] = useState(false);
+  const [profileReload, setProfileReload] = useState(0);
   const request = useRef<AbortController | null>(null);
   useEffect(() => {
     const c = new AbortController();
     void json<{ timezone: string }>('/users/me', c.signal)
       .then((p) => {
         if (!c.signal.aborted) setTimezone(p.timezone);
+        if (!c.signal.aborted) setProfileError(false);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!c.signal.aborted) setProfileError(true);
+      });
     return () => {
       c.abort();
       request.current?.abort();
     };
-  }, []);
+  }, [profileReload]);
   async function run(
     query: string,
     type: typeof kind,
@@ -97,6 +102,14 @@ export function Search() {
   }
   return (
     <main className="knowledge-main">
+      {profileError && (
+        <p role="alert">
+          Your timezone could not be loaded. Dates currently use UTC.{' '}
+          <button type="button" onClick={() => setProfileReload((v) => v + 1)}>
+            Retry profile
+          </button>
+        </p>
+      )}
       <header>
         <h1>Search</h1>
         <p>

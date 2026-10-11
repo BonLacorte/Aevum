@@ -124,4 +124,23 @@ describe('Account and profile', () => {
       screen.getByRole('button', { name: 'Continue with Google' }),
     ).toBeVisible();
   });
+  it('clears the profile if the session expires after CSRF verification', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(json(profile))
+        .mockResolvedValueOnce(json({ csrfToken: 'csrf' }))
+        .mockResolvedValueOnce(json({}, 401)),
+    );
+    render(<Account />);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Save profile' }),
+    );
+    expect(
+      await screen.findByRole('button', { name: 'Continue with Google' }),
+    ).toBeVisible();
+    expect(screen.queryByText(profile.email)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Display name')).not.toBeInTheDocument();
+  });
 });

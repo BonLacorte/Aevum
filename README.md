@@ -2,7 +2,7 @@
 
 A personal AI Life Operating System developed through Specification-Driven Development.
 
-**Current scope: Phase 7 / Set 22 — Journal retrieval integration.** Google login/profile, streaming Chat with stored Sources, Memory, Goals/Projects, Journal capture and direct retrieval, unified Search, Today and Timeline. See [Set 22 operations](docs/phase-7-set-22.md) and [CODEX_PROGRESS.md](CODEX_PROGRESS.md) for the actual validation state.
+**Current scope: Phase 9 / Set 24 — V1 release hardening.** Google login/profile, streaming Chat with stored Sources, Memory, Goals/Projects, Journal capture/retrieval, Search, Today, Timeline, export and permanent privacy deletion. See [deployment](docs/v1-deployment.md), [configuration](docs/v1-production-configuration.md), [backup/restore](docs/v1-backup-restore.md), [security](docs/v1-security.md), [acceptance](specs/features/v1-release-acceptance.md), and [CODEX_PROGRESS.md](CODEX_PROGRESS.md) for the actual validation state. This does not authorize deployment or a release tag.
 
 ## Authority
 

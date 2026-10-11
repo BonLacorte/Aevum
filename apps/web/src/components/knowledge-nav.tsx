@@ -1,16 +1,30 @@
+'use client';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 export function KnowledgeNav() {
+  const pathname = usePathname();
+  const items = [
+    ['/today', 'Today'],
+    ['/', 'Chat'],
+    ['/memories', 'Memories'],
+    ['/journal', 'Journal'],
+    ['/goals', 'Goals'],
+    ['/projects', 'Projects'],
+    ['/timeline', 'Timeline'],
+    ['/search', 'Search'],
+    ['/account', 'Account'],
+  ];
   return (
     <nav className="knowledge-nav" aria-label="Aevum navigation">
-      <Link href="/today">Today</Link>
-      <Link href="/">Chat</Link>
-      <Link href="/memories">Memories</Link>
-      <Link href="/journal">Journal</Link>
-      <Link href="/goals">Goals</Link>
-      <Link href="/projects">Projects</Link>
-      <Link href="/timeline">Timeline</Link>
-      <Link href="/search">Search</Link>
-      <Link href="/account">Account</Link>
+      {items.map(([href, label]) => (
+        <Link
+          key={href}
+          href={href!}
+          aria-current={pathname === href ? 'page' : undefined}
+        >
+          {label}
+        </Link>
+      ))}
     </nav>
   );
 }

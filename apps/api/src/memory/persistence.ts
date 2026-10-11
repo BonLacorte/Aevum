@@ -136,36 +136,24 @@ export async function removeMemory(
 export async function deleteSourceMemories(
   tx: Tx,
   userId: string,
-  messageIds: string[],
+  sources: string[] | { conversationId: string },
   receipts: IdempotencyService,
 ) {
-  if (!messageIds.length) return;
+  if (Array.isArray(sources) && !sources.length) return;
+  const message: Prisma.MessageWhereInput = Array.isArray(sources)
+    ? { id: { in: sources }, userId }
+    : { conversationId: sources.conversationId, userId };
+  if (
+    !Array.isArray(sources) &&
+    !(await tx.message.findFirst({ where: message, select: { id: true } }))
+  )
+    return;
   await removeEvidence(tx, userId, {
-    OR: [
-      { messageId: { in: messageIds } },
-      { attempt: { assistantMessageId: { in: messageIds } } },
-    ],
+    OR: [{ message }, { attempt: { assistant: message } }],
   });
-  const affected = await tx.memoryVersion.findMany({
-    where: { userId, provenance: { some: { messageId: { in: messageIds } } } },
-    select: { memoryId: true },
-  });
-  await tx.job.deleteMany({
-    where: { userId, sourceMessageId: { in: messageIds } },
-  });
-  await tx.searchDocument.deleteMany({
-    where: { userId, messageId: { in: messageIds } },
-  });
-  await tx.memoryProvenance.deleteMany({
-    where: { userId, messageId: { in: messageIds } },
-  });
-  await cleanupUnsupportedMemories(
-    tx,
-    userId,
-    affected.map((v) => v.memoryId),
-    receipts,
-  );
-  // Also invalidate interpretation snapshots that included a deleted prior Message.
+  await tx.job.deleteMany({ where: { userId, source: message } });
+  await tx.searchDocument.deleteMany({ where: { userId, message } });
+  await deleteSupport(tx, userId, { message }, receipts);
   await revise(tx, userId);
 }
 export async function deleteJournalSupport(
@@ -174,51 +162,87 @@ export async function deleteJournalSupport(
   journalEntryId: string,
   receipts: IdempotencyService,
 ) {
-  const affected = await tx.memoryVersion.findMany({
-    where: { userId, provenance: { some: { journalEntryId } } },
-    select: { memoryId: true },
-  });
-  await tx.memoryProvenance.deleteMany({ where: { userId, journalEntryId } });
-  await cleanupUnsupportedMemories(
-    tx,
-    userId,
-    affected.map((v) => v.memoryId),
-    receipts,
-  );
+  await deleteSupport(tx, userId, { journalEntryId }, receipts);
   await revise(tx, userId);
 }
-async function cleanupUnsupportedMemories(
+
+/** Keyset batches stay inside the caller's owner-locked transaction. Each
+ * affected Memory is processed exactly once, even with many source Messages. */
+async function deleteSupport(
   tx: Tx,
   userId: string,
-  affected: string[],
+  source: Prisma.MemoryProvenanceWhereInput,
   receipts: IdempotencyService,
 ) {
-  for (const id of new Set(affected)) {
-    const m = await tx.memory.findUniqueOrThrow({
-      where: { id },
-      include: {
-        versions: { include: { _count: { select: { provenance: true } } } },
+  let after: string | undefined;
+  for (;;) {
+    const memories = await tx.memory.findMany({
+      where: {
+        userId,
+        ...(after ? { id: { gt: after } } : {}),
+        versions: { some: { provenance: { some: source } } },
+      },
+      select: { id: true, activeVersionId: true },
+      orderBy: { id: 'asc' },
+      take: 100,
+    });
+    if (!memories.length) break;
+    after = memories.at(-1)!.id;
+    const ids = memories.map((m) => m.id);
+    await tx.memoryProvenance.deleteMany({
+      where: {
+        AND: [{ userId, memoryVersion: { memoryId: { in: ids } } }, source],
       },
     });
-    const unsupported = m.versions.filter((v) => v._count.provenance === 0);
-    if (unsupported.some((v) => v.id === m.activeVersionId))
-      await removeMemory(tx, userId, id, receipts);
-    else {
-      for (const v of unsupported) {
+    const unsupportedActive = await tx.memoryVersion.findMany({
+      where: {
+        userId,
+        id: {
+          in: memories.flatMap((m) =>
+            m.activeVersionId ? [m.activeVersionId] : [],
+          ),
+        },
+        provenance: { none: {} },
+      },
+      select: { memoryId: true },
+      take: 100,
+    });
+    const remove = new Set(unsupportedActive.map((v) => v.memoryId));
+    for (const memory of memories) {
+      if (remove.has(memory.id)) {
+        await removeMemory(tx, userId, memory.id, receipts);
+        continue;
+      }
+      for (;;) {
+        const versions = await tx.memoryVersion.findMany({
+          where: { userId, memoryId: memory.id, provenance: { none: {} } },
+          select: { id: true },
+          orderBy: { id: 'asc' },
+          take: 100,
+        });
+        if (!versions.length) break;
+        const versionIds = versions.map((v) => v.id);
         if (
           await tx.searchDocument.findFirst({
-            where: { userId, memoryVersionId: v.id },
+            where: { userId, memoryVersionId: { in: versionIds } },
+            select: { id: true },
           })
         ) {
-          await removeMemoryIndex(tx, userId, id);
-          await enqueueReindex(tx, userId, { memoryId: id });
+          await removeMemoryIndex(tx, userId, memory.id);
+          await enqueueReindex(tx, userId, { memoryId: memory.id });
         }
-        await receipts.retire(tx, userId, { memoryVersionId: v.id });
-        await removeEvidence(tx, userId, { memoryVersionId: v.id });
-        await tx.memoryVersion.delete({ where: { id: v.id } });
+        await receipts.retire(tx, userId, {
+          memoryVersionId: { in: versionIds },
+        });
+        await removeEvidence(tx, userId, {
+          memoryVersionId: { in: versionIds },
+        });
+        await tx.memoryVersion.deleteMany({
+          where: { userId, id: { in: versionIds } },
+        });
       }
       await tx.memory.update({
-        where: { id },
+        where: { id: memory.id },
         data: { version: { increment: 1 } },
       });
     }

@@ -157,6 +157,9 @@ test('production configuration requires HTTPS and cryptographic key', () => {
     NODE_ENV: 'production',
     PUBLIC_API_URL: 'https://api.example.test',
     WEB_ORIGIN: 'https://example.test',
+    WEB_ORIGINS: 'https://example.test',
+    GOOGLE_CLIENT_ID: 'synthetic-client',
+    GOOGLE_CLIENT_SECRET: 'synthetic-secret',
     AUTH_SECRET: 'ab'.repeat(32),
   });
   assert.equal(production.sessionIdleSeconds, 604800);

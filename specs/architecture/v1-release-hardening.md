@@ -5,6 +5,7 @@
 Set 24 hardens the completed V1 application for release readiness without adding a new product domain.
 
 It must establish and validate:
+
 - production configuration contracts;
 - security headers/cookies/origin/proxy posture;
 - truthful liveness/readiness;
@@ -26,6 +27,7 @@ These are user-owned local changes. Set 24 must not stage, revert, rewrite, or d
 ## Production topology
 
 Supported V1 topology:
+
 - Next.js web;
 - NestJS API;
 - PostgreSQL + pgvector;
@@ -36,6 +38,7 @@ No Redis, BullMQ, new microservice split, hosted telemetry, or app-managed TLS t
 ## Configuration
 
 Planning must derive the actual production environment/config inventory from code and classify:
+
 - required/optional;
 - secret/non-secret;
 - dev/test/prod;
@@ -49,6 +52,7 @@ Production must fail closed for unsafe mandatory security configuration.
 ## HTTP/security
 
 Audit both API and web runtime:
+
 - Origin/CORS;
 - cookie security;
 - CSP;
@@ -70,6 +74,7 @@ Readiness: production config valid, PostgreSQL usable, local resources initializ
 ## Lifecycle
 
 Startup:
+
 - validate config;
 - initialize local pools/workers;
 - no migrations;
@@ -77,6 +82,7 @@ Startup:
 - no provider calls.
 
 Shutdown:
+
 - stop accepting/claiming new work;
 - terminate/drain bounded requests truthfully;
 - stop workers;
@@ -104,6 +110,7 @@ Set 24 documents and executes a PostgreSQL backup→restore drill using disposab
 No public SLA.
 
 Inspect hot paths for:
+
 - pagination/bounds;
 - indexes;
 - N+1/materialization risk;
@@ -123,6 +130,7 @@ Validate committed HEAD with a frozen-lockfile install/build in a separate safe 
 ## Security hygiene
 
 Use existing/local tools unless approval is requested:
+
 - dependency audit;
 - tracked-secret pattern checks;
 - built-asset credential scan;

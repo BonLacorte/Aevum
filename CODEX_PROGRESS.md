@@ -1,8 +1,50 @@
 # Aevum — Codex Progress
 
-## Current state — Phase 8 / Set 23 complete, 2026-10-05
+## Current state — Phase 9 / Set 24 complete, 2026-10-10
 
-Implemented DEC-696–755 and the approved clarifications recorded before implementation in `specs/decisions/phase-8-set-23-implementation-amendment.md`. Verified specification commit `be3ccc2`, following committed Set 22 implementation `784f1c1`. The implementation baseline was clean, with 12 migrations and 224 tests. Set 23 is complete with the same 12 migrations and 251 passing tests. Changes remain uncommitted. Stop here; Set 24/later work is not authorized or started.
+**V1 release-ready under the documented deployment assumptions.** Applied DEC-756–815 and the user-approved `specs/decisions/phase-9-set-24-implementation-amendment.md`, recorded before implementation. Verified specification checkpoint `65c867d5f8d1bef03466f6bed5f6c60cbbc2786f` and prior Set 23 implementation `e6b6775`. Candidate changes are uncommitted; no tag, deployment, push, version bump or next-set work was performed.
+
+Full implementation/validation report: [docs/phase-9-set-24.md](docs/phase-9-set-24.md). Authoritative capability/cross-cutting matrix: [specs/features/v1-release-acceptance.md](specs/features/v1-release-acceptance.md).
+
+### Delivered architecture and material files
+
+- API `config`, `http`, `lifecycle`, `main.ts`, `configure-app.ts`: production fail-closed security/Google configuration, exact flags, compatible shutdown bounds, public provider-independent readiness, coordinated worker/request/stream shutdown, metadata-only operational logs, HTTP size/receipt/backpressure bounds and safe headers/errors.
+- Conversation/Memory persistence and Sources selection: bounded source/history cleanup within the original atomic owner transaction, no full Message-ID materialization, minimal metadata hydration. All provenance, correction, receipt, ownership, version and deletion semantics retained.
+- Web production nonce CSP/dynamic rendering and private no-store; skip/focus/navigation improvements, Account heading/session-expiry fix, truthful Search timezone-loading recovery. HTTPS/HSTS remains the operator edge boundary.
+- Release/config/transport/logging unit tests, Chat/export/readiness/source-cleanup integration tests, Account regression, provider-free migration/restore/query/lifecycle/Chromium harnesses. No dependency on the user's local Playwright package.
+- Configuration/deployment/backup/security/troubleshooting/dependency-audit runbooks, README/SDD scope reconciliation, `.env.example`, final acceptance matrix. Three Set 24 specification/prompt files received formatting-only normalization for the required gate.
+
+### Validation actually completed
+
+| Gate                                 | Result                                                                                                                                                                                                                                                                                                     |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Isolated committed-tree reproduction | Worktree `C:/Users/loueg/.codex/worktrees/set24-validation/Aevum`, baseline `65c867d`; offline frozen install lacked cached packages, normal frozen registry install succeeded. Baseline 64 API unit + 66 frontend and build passed; candidate excludes protected files/runtime state.                     |
+| Automated regression                 | **261 passed: 69 API unit + 67 frontend + 125 PostgreSQL integration.** New logging/config/input/cleanup/shutdown/session-race regressions included.                                                                                                                                                       |
+| Retrieval                            | General and Journal suites each 20 positive/3 negative queries: recall@5, MRR@10, lexical recall and approximate/exact recall = 1.0, zero leaks. Standalone evaluation also passed.                                                                                                                        |
+| Static/build                         | Monorepo typecheck, lint, format and production build passed. Final API-only typecheck/build passed after the Node timeout adjustment. All existing private web routes remain dynamically rendered.                                                                                                        |
+| Database                             | Prisma validate/generate/status/drift passed. All 12 historical migrations unchanged, zero schema diff/new migrations. Fresh/populated/repeat deploy, vector/HNSW/GIN checks and full-table custom-format backup/restore comparison passed.                                                                |
+| Lifecycle / boundedness              | Keyless production startup, invalid configuration, maximum encoded Search, aggregate-header rejection, actual slow-header receipt timeout, portable SIGINT/SIGTERM handling and truthful stream shutdown passed. Synthetic 100/10,000-row indexed query plans passed; measurement transaction rolled back. |
+| Chromium                             | Nine routes at 1440/390/320px: 27 checks, no overflow/CSP/runtime errors. Profile save/reload, fake Chat/Sources, Search, privacy safe focus/Escape/return/disabled confirmation and sign-out passed. Production image optimizer rejected SVG with 400.                                                    |
+| Dependency audits                    | Both production/full audits completed; relevance classified in `docs/v1-dependency-audit.md`. No reachable high/critical path identified under current configuration, no upgrade performed; residual development-server advisory documented.                                                               |
+| Secrets / workspace                  | Local source/build scan: 369 source files + 518 built files, no findings, including in-memory comparison with saved secrets. `pnpm db:config` (quiet), `git diff --check`, and exact protected-file hashes passed.                                                                                         |
+
+Root parallel `pnpm test` hit Vitest worker-start timeouts under host load. Full frontend passed with one worker; full API passed separately. Initial missing validation env inputs, harness lint issues and Windows checkout CRLF formatting were corrected and rerun. The TS lifecycle test's cold-start allowance is 60 seconds; application transaction/provider/drain deadlines were not weakened. Detailed commands and limitations are in the report. No failed assertion or required check remains hidden.
+
+### Database, preservation and stop state
+
+Zero new migrations, runtime/development dependencies or upgrades. Zero real Google/OpenAI/embedding/provider requests. Main `package.json`, `pnpm-lock.yaml`, and `apps/web/next-env.d.ts` remain byte-for-byte unchanged from the user's starting state:
+
+- package.json: `122D50A6F8A02AE07854E4AD3F8E7F90CEEAC0F0E84A20C5E94F43013D3040E6`
+- pnpm-lock.yaml: `6D97FF82925FA35CAE40BC5E3EDE57395C86BEA67C54F5C9A4B90B8BD1643CCA`
+- next-env.d.ts: `0F70629890B72A0A82E91972CC032C04B658B26C265373CB711CF576BFBF8FCC`
+
+Retained disposable DBs: `aevum_set24_fresh_1791595452198_test`, `aevum_set24_populated_1791595452198_test`, `aevum_set24_restore_1791595452198_test`. No development/production database or volume reset. Ignored synthetic evidence is in the isolated checkout's `output/playwright/set24/` (operations/backup, query plans, lifecycle, browser report/screenshots). Restore may retain the logged-out browser fixture. Temporary session file removed; validation listeners 3010/3011/3015/3443 stopped; PostgreSQL remains running.
+
+No unresolved material ambiguity or DEC-814 blocker. Limits: Chromium-only formal browser gate, no SLA/HA/POSIX-host certification, existing non-failing pg concurrent-query deprecation warnings, operator-managed TLS/HSTS/supervision/backups. Dependency applicability must be reassessed before changing image/build features. Restoring older backups requires isolation/privacy reconciliation. Next step is user review only; stop before deployment, tagging or another planning set.
+
+## Historical completion — Phase 8 / Set 23, 2026-10-05
+
+Implemented DEC-696–755 and the approved clarifications recorded before implementation in `specs/decisions/phase-8-set-23-implementation-amendment.md`. Verified specification commit `be3ccc2`, following committed Set 22 implementation `784f1c1`. The implementation baseline was clean, with 12 migrations and 224 tests. Set 23 is complete with the same 12 migrations and 251 passing tests. Set 23 is committed as e6b6775. The approved Set 24 work recorded above supersedes this historical stop boundary.
 
 ### Delivered architecture and material files
 

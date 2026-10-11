@@ -2,6 +2,7 @@ import {
   Inject,
   Injectable,
   Logger,
+  Optional,
   type OnApplicationBootstrap,
   type BeforeApplicationShutdown,
 } from '@nestjs/common';
@@ -13,6 +14,7 @@ import { databaseNow } from '../memory/persistence';
 import { SEARCH_ENV, type SearchEnvironment } from './config';
 import { SearchIndexer } from './indexer';
 import { SearchFailure } from './provider';
+import { LifecycleCoordinator } from '../lifecycle/coordinator';
 
 @Injectable()
 export class SearchWorker
@@ -28,8 +30,12 @@ export class SearchWorker
     @Inject(UnitOfWork) private uow: UnitOfWork,
     @Inject(SEARCH_ENV) private env: SearchEnvironment,
     @Inject(SearchIndexer) private indexer: SearchIndexer,
+    @Optional()
+    @Inject(LifecycleCoordinator)
+    private lifecycle?: LifecycleCoordinator,
   ) {}
   onApplicationBootstrap() {
+    this.lifecycle?.registerStop(() => this.beforeApplicationShutdown());
     if (this.env.unavailable === 'EMBEDDING_CONFIGURATION_INVALID')
       this.logger.warn({ code: this.env.unavailable });
     if (this.env.workerEnabled) this.schedule();
@@ -43,6 +49,7 @@ export class SearchWorker
   }
   private async tick() {
     try {
+      if (this.lifecycle && !this.lifecycle.ready) return;
       await this.recover();
       if (this.stopped) return;
       const job = await this.claim();

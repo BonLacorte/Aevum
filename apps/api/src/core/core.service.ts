@@ -211,14 +211,10 @@ export class CoreService {
       const c = await this.ownedConversation(tx, auth.userId, id);
       assertVersion(c.version, version);
       await this.receipts.retire(tx, auth.userId, { conversationId: id });
-      const sources = await tx.message.findMany({
-        where: { userId: auth.userId, conversationId: id },
-        select: { id: true },
-      });
       await deleteSourceMemories(
         tx,
         auth.userId,
-        sources.map((s) => s.id),
+        { conversationId: id },
         this.receipts,
       );
       await removeEvidence(tx, auth.userId, {
@@ -422,13 +418,24 @@ export class CoreService {
           },
           orderBy: { ordinal: 'asc' },
           include: {
-            memory: true,
-            memoryVersion: true,
-            goal: true,
-            project: true,
-            journalEntry: true,
-            journalEntryVersion: true,
-            message: { include: { conversation: true } },
+            memory: { select: { activeVersionId: true } },
+            memoryVersion: {
+              select: {
+                version: true,
+                type: true,
+                validFrom: true,
+                validUntil: true,
+              },
+            },
+            goal: { select: { version: true } },
+            project: { select: { version: true } },
+            journalEntry: { select: { materialRevision: true } },
+            message: {
+              select: {
+                conversationId: true,
+                conversation: { select: { title: true } },
+              },
+            },
           },
         });
         return {

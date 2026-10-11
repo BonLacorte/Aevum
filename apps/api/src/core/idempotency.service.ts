@@ -76,7 +76,7 @@ export class IdempotencyService {
       | { conversationId: string }
       | { messageId: string }
       | { memoryId: string }
-      | { memoryVersionId: string }
+      | { memoryVersionId: string | { in: string[] } }
       | { goalId: string }
       | { projectId: string }
       | { journalEntryId: string },

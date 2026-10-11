@@ -1,3 +1,4 @@
+import { booleanSetting } from '../config/boolean';
 export const SEARCH_ENV = Symbol('SEARCH_ENV');
 export const INDEX_VERSION = 'search-document-v1';
 export const GOAL_PROJECT_INDEX_VERSION = 'goal-project-search-document-v1';
@@ -38,8 +39,11 @@ export function readSearchEnvironment(source: NodeJS.ProcessEnv) {
       throw new Error(`Invalid AEVUM_SEARCH_${key}.`);
     return value;
   };
-  const enabled = source.AEVUM_EMBEDDING_ENABLED === 'true';
-  const key = source.NODE_ENV === 'test' ? undefined : source.OPENAI_API_KEY;
+  const enabled = booleanSetting(source, 'AEVUM_EMBEDDING_ENABLED', false);
+  const key =
+    source.NODE_ENV === 'test'
+      ? undefined
+      : source.OPENAI_API_KEY?.trim() || undefined;
   const model = source.AEVUM_EMBEDDING_MODEL ?? 'text-embedding-3-large';
   const dimensions = Number(source.AEVUM_EMBEDDING_DIMENSIONS ?? 1536);
   const embeddingVersion =
@@ -60,8 +64,8 @@ export function readSearchEnvironment(source: NodeJS.ProcessEnv) {
     embeddingVersion,
     unavailable,
     workerEnabled:
-      source.NODE_ENV !== 'test' &&
-      source.AEVUM_SEARCH_WORKER_ENABLED !== 'false',
+      booleanSetting(source, 'AEVUM_SEARCH_WORKER_ENABLED', true) &&
+      source.NODE_ENV !== 'test',
     documentTokens: n('DOCUMENT_TOKENS', 8000, 1, 8000),
     documentMs: n('DOCUMENT_TIMEOUT_MS', 30000),
     queryMs: n('QUERY_TIMEOUT_MS', 5000),

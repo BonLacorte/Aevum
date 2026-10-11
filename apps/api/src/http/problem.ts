@@ -112,10 +112,7 @@ export class ProblemFilter implements ExceptionFilter {
     if (status === 401 && this.environment)
       clearCookie(response, this.environment, 'session');
     if (status >= 500)
-      Logger.error(
-        JSON.stringify({ requestId: request.requestId, code }),
-        'Request',
-      );
+      Logger.error({ requestId: request.requestId, code }, 'Request');
     response
       .status(status)
       .type('application/problem+json')

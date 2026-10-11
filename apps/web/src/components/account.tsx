@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { DataPrivacy } from './data-privacy';
-import { privacySignal } from '../lib/privacy-state';
+import { clearPersonalState, privacySignal } from '../lib/privacy-state';
 
 interface Profile {
   id: string;
@@ -63,6 +63,7 @@ export function Account() {
   async function mutate(path: string, method: string, body?: object) {
     const csrfResponse = await call('/auth/csrf');
     if (csrfResponse.status === 401) {
+      clearPersonalState();
       setProfile(null);
       setState('signed-out');
       throw new Error('Your session ended. Please sign in again.');
@@ -70,7 +71,7 @@ export function Account() {
     if (!csrfResponse.ok)
       throw new Error('Unable to verify your session. Please try again.');
     const { csrfToken } = (await csrfResponse.json()) as { csrfToken: string };
-    return call(path, {
+    const response = await call(path, {
       method,
       headers: {
         'Content-Type': 'application/json',
@@ -79,6 +80,13 @@ export function Account() {
       },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
+    if (response.status === 401) {
+      clearPersonalState();
+      setProfile(null);
+      setState('signed-out');
+      throw new Error('Your session ended. Please sign in again.');
+    }
+    return response;
   }
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

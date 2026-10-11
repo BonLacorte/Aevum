@@ -2,6 +2,7 @@ import {
   Inject,
   Injectable,
   Logger,
+  Optional,
   type OnApplicationBootstrap,
   type BeforeApplicationShutdown,
 } from '@nestjs/common';
@@ -51,6 +52,7 @@ import {
   type Tx,
 } from './persistence';
 import { versionView } from './contracts';
+import { LifecycleCoordinator } from '../lifecycle/coordinator';
 
 type Job = PersistedJob & {
   model: string;
@@ -106,8 +108,12 @@ export class MemoryWorker
     private extractor: MemoryExtractionProvider,
     @Inject(MEMORY_RECONCILIATION_PROVIDER)
     private reconciler: MemoryReconciliationProvider,
+    @Optional()
+    @Inject(LifecycleCoordinator)
+    private lifecycle?: LifecycleCoordinator,
   ) {}
   onApplicationBootstrap() {
+    this.lifecycle?.registerStop(() => this.beforeApplicationShutdown());
     if (this.env.enabled) this.schedule();
   }
   private schedule() {
@@ -122,6 +128,7 @@ export class MemoryWorker
     if (this.stopped || this.ticking) return;
     this.ticking = true;
     try {
+      if (this.lifecycle && !this.lifecycle.ready) return;
       await this.recover();
       while (!this.stopped && this.active.size < this.env.concurrency) {
         const job = await this.claim();

@@ -1,4 +1,10 @@
-import { Inject, Injectable, type OnApplicationShutdown } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  Optional,
+  type OnApplicationShutdown,
+} from '@nestjs/common';
+import { LifecycleCoordinator } from '../lifecycle/coordinator';
 import pg from 'pg';
 import {
   EXPORT_FORMAT,
@@ -22,6 +28,9 @@ export class ExportService implements OnApplicationShutdown {
     @Inject(ENVIRONMENT) env: Environment,
     @Inject(PRIVACY_ENV) private settings: PrivacyEnvironment,
     @Inject(PrismaService) private db: PrismaService,
+    @Optional()
+    @Inject(LifecycleCoordinator)
+    private lifecycle?: LifecycleCoordinator,
   ) {
     this.pool = new pg.Pool({
       connectionString: env.databaseUrl,
@@ -62,7 +71,11 @@ export class ExportService implements OnApplicationShutdown {
       );
     const controller = new AbortController();
     this.active.add(controller);
-    const combined = AbortSignal.any([signal, controller.signal]);
+    const combined = AbortSignal.any([
+      signal,
+      controller.signal,
+      ...(this.lifecycle ? [this.lifecycle.cancellation.signal] : []),
+    ]);
     const timer = setTimeout(
       () => controller.abort(),
       this.settings.lifetimeMs,

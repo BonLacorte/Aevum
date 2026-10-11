@@ -1,6 +1,8 @@
 # Aevum — Specification-Driven Development Specification
 
-> Phase 8 / Set 23: [DEC-696–755](specs/decisions/phase-8-set-23-decisions.md) and the [implementation amendment](specs/decisions/phase-8-set-23-implementation-amendment.md) authorize portable export, atomic workspace reset/account deletion, and Data & Privacy UI. Zero migrations/dependencies; no real provider calls or Set 24/later work are authorized. Set 22 is committed as `784f1c1`.
+> Phase 9 / Set 24: [DEC-756–815](specs/decisions/phase-9-set-24-decisions.md) and the [implementation amendment](specs/decisions/phase-9-set-24-implementation-amendment.md) authorize V1 release hardening and provider-free validation. No new migrations/dependencies, real provider calls, deployment, tagging or later work are authorized. Set 23 is committed as `e6b6775`; the Set 24 specification checkpoint is `65c867d`.
+
+> Historical Phase 8 / Set 23: [DEC-696–755](specs/decisions/phase-8-set-23-decisions.md) and the [implementation amendment](specs/decisions/phase-8-set-23-implementation-amendment.md) authorize portable export, atomic workspace reset/account deletion, and Data & Privacy UI.
 
 > Historical Phase 7 / Set 21: [DEC-576–635](specs/decisions/phase-7-set-21-decisions.md) and the [implementation amendment](specs/decisions/phase-7-set-21-implementation-amendment.md) authorize canonical Journal capture, immutable versions, Journal-local tags and shared Memory processing. Material revision fences extraction across tags-only saves. Direct Journal retrieval integration was outside Set 21 and is now governed by Set 22 above. Earlier phase numbering and conflicting Journal wording are superseded.
 

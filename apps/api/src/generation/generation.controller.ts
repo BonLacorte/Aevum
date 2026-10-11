@@ -19,6 +19,8 @@ import {
   getSchemaPath,
 } from '@nestjs/swagger';
 import { once } from 'node:events';
+import { LifecycleCoordinator } from '../lifecycle/coordinator';
+import { ENVIRONMENT, type Environment } from '../config/environment';
 import type { Response } from 'express';
 import type { AuthenticatedRequest } from '../auth/auth-context';
 import { DtoPipe, UuidPipe } from '../http/validation';
@@ -35,6 +37,8 @@ import {
 export class GenerationController {
   constructor(
     @Inject(GenerationService) private readonly generation: GenerationService,
+    @Inject(LifecycleCoordinator) private lifecycle: LifecycleCoordinator,
+    @Inject(ENVIRONMENT) private env: Environment,
   ) {}
 
   @Get('generation-state')
@@ -72,6 +76,10 @@ export class GenerationController {
     @Headers('idempotency-key') key?: string,
   ) {
     const controller = new AbortController();
+    const signal = AbortSignal.any([
+      controller.signal,
+      this.lifecycle.cancellation.signal,
+    ]);
     const abort = () => controller.abort();
     const close = () => {
       if (!response.writableFinished) abort();
@@ -95,12 +103,18 @@ export class GenerationController {
         request.auth,
         admission,
         request.requestId,
-        controller.signal,
+        signal,
         async (event) => {
-          if (response.destroyed || controller.signal.aborted)
+          if (response.destroyed || signal.aborted)
             throw new Error('STREAM_CLOSED');
-          if (!response.write(JSON.stringify(event) + '\n'))
-            await once(response, 'drain', { signal: controller.signal });
+          if (!response.write(JSON.stringify(event) + '\n')) {
+            const timer = setTimeout(abort, this.env.streamStallMs);
+            try {
+              await once(response, 'drain', { signal });
+            } finally {
+              clearTimeout(timer);
+            }
+          }
         },
       );
       if (!response.destroyed) response.end();

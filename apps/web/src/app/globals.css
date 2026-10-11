@@ -267,8 +267,8 @@ a:focus-visible {
   color: var(--muted);
 }
 .account-link {
-  display: inline-block;
-  margin-top: 26px;
+  display: block;
+  margin-top: 6px;
   padding: 10px 0;
   color: var(--ink);
 }
@@ -723,6 +723,11 @@ button.danger:hover:not(:disabled) {
   padding: 16px 0;
   font-size: 0.9rem;
 }
+.knowledge-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
 .global-knowledge-nav {
   max-width: 1100px;
   margin: auto;
@@ -912,4 +917,21 @@ button.danger:hover:not(:disabled) {
 }
 .data-privacy dialog p {
   overflow-wrap: anywhere;
+}
+/* Keep keyboard navigation available without moving the normal layout. */
+.skip-link {
+  position: fixed;
+  left: 1rem;
+  top: -8rem;
+  z-index: 1000;
+  padding: 0.75rem 1rem;
+  background: #fff;
+  color: #111;
+}
+.skip-link:focus {
+  top: 1rem;
+}
+:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 3px;
 }

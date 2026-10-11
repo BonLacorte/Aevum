@@ -10,6 +10,7 @@ export default function AccountPage() {
         Aevum
       </header>
       <Link href="/">← Conversations</Link>
+      <h1>Account</h1>
       <Account />
     </main>
   );

@@ -1,67 +1,52 @@
 # Aevum V1 Release Acceptance — Set 24
 
-Codex must fill this with actual repository evidence during implementation.
+Authority: DEC-756–815 and the approved Set 24 implementation amendment. Candidate based on `65c867d`; final state and commands are recorded in [Set 24 report](../../docs/phase-9-set-24.md) and `CODEX_PROGRESS.md`. All Set 24 provider behavior is fake; earlier approved live-smoke evidence is retained in prior phase reports. This checklist does not authorize deployment or tagging.
 
 ## Product capability matrix
 
-At minimum:
-- Identity/account/profile
-- Conversations/Chat
-- Journal
-- Memory
-- Retrieval/RAG/Sources
-- Goals
-- Projects
-- Search
-- Today
-- Timeline
-- Data export
-- Workspace reset
-- Account deletion
+Test paths below are relative to `apps/api/test/integration/` and `apps/web/test/`. Chromium evidence is the isolated checkout's `output/playwright/set24/browser-report.json` and width-prefixed screenshots. Earlier browser flows are explicitly identified rather than represented as newly repeated.
 
-For each record:
-- implementation location;
-- API/UI route;
-- automated tests;
-- integration tests;
-- browser evidence;
-- known non-blocking limits.
+| Capability               | Implementation / API / UI                                                                 | Automated evidence                                                                          | Browser evidence and limits                                                                                                                                       |
+| ------------------------ | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Identity/account/profile | API `auth`, `users`, `core`; `/auth/*`, `/users/me`; `/account`                           | `identity-core.test.ts`, security unit tests; `account.test.tsx` including post-CSRF expiry | Set 24 save/reload/sign-out; production Secure cookie fixture. Real Google sign-in remains prior Phase 1 manual evidence; no live provider repeated.              |
+| Conversations/Chat       | API `core`, `generation`; `/conversations`, `/messages`, conversation `/generations`; `/` | `identity-core`, `generation`, `release`; `chat.test.tsx`                                   | Set 24 fake streamed response and Sources. Partial shutdown output is not persisted. No regeneration/model selector.                                              |
+| Journal                  | API `journal`; `/journal-entries`; `/journal`                                             | `journal`, `set22`; `journal.test.tsx`                                                      | Set 24 responsive page; create/edit/history/deletion browser evidence in Sets 21–22. Immutable versions and date-only semantics retained.                         |
+| Memory                   | API `memory`; `/memories`, source processing/retry routes; `/memories`                    | `memory`, `release`; `memories.test.tsx`                                                    | Set 24 page and Memory-backed Sources; prior correction/provenance UI evidence in Phase 3. No graph/agent behavior.                                               |
+| Retrieval/RAG/Sources    | API `search`, `generation`, `core`; `/messages/:id/sources`; Chat Sources expansion       | `search`, `rag`, `set20`, `set22`, evaluation; `sources.test.tsx`                           | Set 24 saved evidence expansion, lexical operation and safe text. No claim-level citations or web search.                                                         |
+| Goals                    | API `goals-projects`; `/goals`; `/goals`                                                  | `goals-projects`, `set20`; `goals-projects.test.tsx`                                        | Set 24 responsive page; lifecycle/dialog/hierarchy browser evidence in Set 19. No Tasks/subgoals.                                                                 |
+| Projects                 | API `goals-projects`; `/projects`; `/projects`                                            | Same suites; required same-owner Goal, restoration and receipt retirement                   | Set 24 responsive page; Set 19 mutation evidence. No standalone Project.                                                                                          |
+| Search                   | API `search`; `/search`; `/search`                                                        | `search`, `set20`, `set22`; `knowledge-surfaces.test.tsx`                                   | Set 24 lexical query/results. Bounded fused window; no exhaustive totals or persisted query history.                                                              |
+| Today                    | API `surfaces`; `/today`; `/today`                                                        | `set20`, `set22`; `knowledge-surfaces.test.tsx`                                             | Set 24 responsive page. Bounded, provider-free canonical summaries.                                                                                               |
+| Timeline                 | API `surfaces`; `/timeline`; `/timeline`                                                  | `set20`, `set22`; `knowledge-surfaces.test.tsx`                                             | Set 24 responsive page. Limited creation/current-status history and Journal entry dates; no fabricated full event history.                                        |
+| Data export              | API `privacy/export*`; `POST /privacy/export`; Account Data & Privacy                     | `privacy`, `release`; `privacy.test.tsx`                                                    | Set 23 native download/completion evidence; Set 24 Account layout. Snapshot, bounded stream, no server artifact; truncated file has no completion record.         |
+| Workspace reset          | API `privacy/service`; `POST /privacy/reset-workspace`; Account                           | `privacy`; `privacy.test.tsx`                                                               | Set 24 safe Cancel focus, Escape/return, disabled unconfirmed submission; Set 23 complete reset/cross-tab browser evidence. Irreversible, preserves profile only. |
+| Account deletion         | API `privacy/service`; `POST /privacy/delete-account`; Account                            | `privacy`; `privacy.test.tsx`                                                               | Set 24 confirmation-dialog checks; Set 23 actual deletion/new identity evidence. No recovery period; Google account unaffected.                                   |
 
 ## Cross-cutting matrix
 
-At minimum:
-- auth/session security;
-- CSRF/Origin;
-- ownership isolation;
-- privacy/deletion;
-- Markdown/rendering safety;
-- request/input bounds;
-- stream bounds;
-- configuration fail-closed behavior;
-- liveness/readiness;
-- graceful shutdown;
-- migration safety;
-- backup/restore;
-- reproducibility;
-- dependency audit;
-- secret scans;
-- accessibility;
-- responsive layouts;
-- logging privacy;
-- provider-free hardening validation.
+| Property                          | Implementation and acceptance evidence                                                                                                                                                                                                                                                                                                   |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Authentication / ownership / CSRF | Session token hashes, encrypted OAuth flow, strict Origin and session-bound CSRF; owner-lock/fresh-session checks. Identity, security, generation, domain, Search and privacy integration suites protect foreign-owner rejection and export-only form exception.                                                                         |
+| Privacy and deletion integrity    | Exhaustive 19-model privacy inventory, atomic reset/delete and provenance/evidence cleanup. `privacy.test.ts`, all domain deletion tests and 105-history source-cleanup regression. No weakened cascade or asynchronous destructive fallback.                                                                                            |
+| Rendering safety                  | Sanitized Markdown and safe links, untrusted evidence serialization, projection tests, Sources tests. Markdown tests reject raw scripts and unsafe links; Chromium reports no runtime or CSP errors. Production nonce CSP has no unsafe-eval/wildcard exception.                                                                         |
+| Input/stream bounds               | `http/request-bounds.ts`, Node server configuration, existing DTO/page/query/context/export caps. Release unit tests plus production transport harness accept maximum encoded Search and reject oversized headers/compression. Chat backpressure and export truncation/shutdown regressions.                                             |
+| Production configuration          | Explicit HTTPS origins/Google credentials/auth key, exact booleans, early subsystem/RAG validation and compatible shutdown budget. Release/security tests and invalid-config startup harness; OpenAI keyless startup passes.                                                                                                             |
+| Liveness/readiness                | Public no-store `/health` and `/health/ready`; local database/pgvector/migration compatibility only. Release integration and lifecycle/browser harnesses; shutdown yields readiness 503 and liveness 200 before termination.                                                                                                             |
+| Shutdown / workers                | Coordinator withdraws admission, aborts streams, stops worker claims, awaits bounded cleanup and closes pools. Chat/export shutdown tests; existing worker lease/recovery/finalization races. Windows harness invokes both signal handlers through test-only IPC, not a POSIX host certification.                                        |
+| Query boundedness                 | Source cleanup uses pages of 100 within original atomic transaction. Message/list/export/candidate SQL plans measured with 100 and 10,000 synthetic Messages. Sources select only needed canonical metadata. Timeline remains SQL-limited and owner-scoped; database sorting work can grow with history. No latency SLA.                 |
+| Migration safety                  | Twelve immutable migrations, no Set 24 schema changes. Fresh, populated/repeated deploy, status, Prisma drift, vector/HNSW/GIN checks in `validate-v1-migrations.mjs`.                                                                                                                                                                   |
+| Backup/restore                    | Full custom-format PostgreSQL 17 backup into a fresh disposable database; hashes/counts for every public table including migration history, vectors, Jobs, evidence, receipts and sessions match. Runbook requires isolation and privacy reconciliation for older backups.                                                               |
+| Reproducibility                   | Separate checkout at `65c867d`, committed manifests, offline frozen attempt followed by frozen registry install, baseline and candidate build/tests. Protected user package/lock/declaration bytes unchanged; no Playwright package dependency.                                                                                          |
+| Dependency review                 | Both audits completed. [Advisory classification](../../docs/v1-dependency-audit.md) identifies affected packages, route applicability and residual development-server risk; no reachable high/critical path identified under documented topology. No upgrades performed.                                                                 |
+| Secret hygiene                    | Local `scripts/check-secrets.mjs`: tracked plus reviewable untracked source, browser/server output and in-memory exact saved-credential comparison. No values printed/uploaded. Health and metadata logs expose no personal content.                                                                                                     |
+| Accessibility / responsive        | Semantic headings/landmarks, skip link, visible focus and navigation targets. All nine core routes at 1440, 390 and 320px, with keyboard Tab, accessible button labels, no overflow. Privacy safe-focus/Escape/return and disabled confirmation tested. This is WCAG-oriented acceptance, not a full assistive-technology certification. |
+| Logging / errors                  | Allowlisted structured metadata and generated request IDs; free-form framework errors dropped/redacted. No URLs/query text/body/cookies/domain IDs. Existing sanitized Problem Details retained. No hosted telemetry.                                                                                                                    |
+| Provider-free validation          | Deterministic Chat/Memory/embedding fakes; synthetic authenticated session. No Set 24 OpenAI, Google or embedding request.                                                                                                                                                                                                               |
 
 ## Release blockers
 
-Must be empty before Set 24 can declare ready:
-- unresolved privacy/security defect;
-- data-integrity defect;
-- migration drift;
-- failing regression;
-- reproducibility failure;
-- material accessibility blocker;
-- high/critical relevant unresolved dependency vulnerability;
-- undocumented destructive-data risk.
+None identified after the completed Set 24 gates on 2026-10-10. V1 is release-ready under the documented topology and security assumptions. All 261 automated tests, retrieval evaluation, Chromium acceptance, migration/restore, static, dependency-review and local secret checks passed. See the final report for exact commands, observed transient failures/reruns and limits. This is not an authorization to deploy or tag.
 
-## Non-blocking follow-up
+## Non-blocking limits
 
-Only clearly non-material/cosmetic/operational improvements may remain. Do not use this section to downgrade a release blocker.
+Chromium is the formally tested browser. No Safari/Firefox, load/SLA, HA, production-host POSIX signal, or exhaustive screen-reader certification is claimed. Existing pg concurrent-query deprecation warnings are retained as technical debt; the streaming export loop is sequential. Dependency advisories must be reassessed before changing image/build features or deployment assumptions. Backups, encryption/storage/retention, edge TLS/HSTS and supervision remain operator responsibilities.

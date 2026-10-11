@@ -1,4 +1,5 @@
 import { readAIEnvironment } from '../config/ai-environment';
+import { booleanSetting } from '../config/boolean';
 
 export const MEMORY_ENV = Symbol('MEMORY_ENV');
 export function readMemoryEnvironment(source: NodeJS.ProcessEnv) {
@@ -21,7 +22,7 @@ export function readMemoryEnvironment(source: NodeJS.ProcessEnv) {
     model,
     reasoning: reasoning as typeof ai.aiReasoning,
     enabled:
-      source.AEVUM_MEMORY_WORKER_ENABLED !== 'false' &&
+      booleanSetting(source, 'AEVUM_MEMORY_WORKER_ENABLED', true) &&
       source.NODE_ENV !== 'test',
     inputTokens: n('INPUT_TOKENS', 32768),
     outputTokens: n('MAX_OUTPUT_TOKENS', 32768),

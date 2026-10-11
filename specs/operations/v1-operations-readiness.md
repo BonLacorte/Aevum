@@ -25,6 +25,7 @@ Application startup must not apply migrations.
 Use repository-compatible PostgreSQL tooling.
 
 Requirements:
+
 - synthetic/disposable source database;
 - newly created disposable restore target;
 - never overwrite development/production DB;
@@ -35,6 +36,7 @@ Requirements:
 ## Shutdown
 
 Document:
+
 - signals;
 - stopping new work;
 - worker shutdown;
@@ -46,6 +48,7 @@ Document:
 ## Troubleshooting
 
 Provide safe guidance for:
+
 - DB unavailable;
 - migrations behind;
 - invalid production config;
