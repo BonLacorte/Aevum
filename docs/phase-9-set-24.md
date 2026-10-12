@@ -1,6 +1,6 @@
 # Phase 9 / Set 24 — V1 release hardening report
 
-Date: 2026-10-10. Authority: DEC-756–815 and `specs/decisions/phase-9-set-24-implementation-amendment.md`. Baseline specification commit `65c867d5f8d1bef03466f6bed5f6c60cbbc2786f`, prior Set 23 implementation `e6b6775`. This is an uncommitted release candidate, not a deployment or tagged release.
+Date: 2026-10-10. Authority: DEC-756–815 and `specs/decisions/phase-9-set-24-implementation-amendment.md`. Baseline specification commit `65c867d5f8d1bef03466f6bed5f6c60cbbc2786f`, prior Set 23 implementation `e6b6775`. The candidate was uncommitted at Set 24 completion and was subsequently committed as `bd687d4`. Its later local v1.0.0 tag is recorded in [Set 25](phase-10-set-25.md); no deployment or remote publication is claimed.
 
 ## Delivered
 

@@ -1,0 +1,811 @@
+{
+  "date": "2026-10-11",
+  "tag": "v1.0.0",
+  "tagObject": "dfb0a5f5db8f3d561b95dd8a4fd2a8065b5c0657",
+  "candidate": "bd687d4454abc2492f5c17f49219b18bdf40b384",
+  "tree": "46fa5b0a2ce400b5fcc33faab8ffae55d5e4695d",
+  "objectType": "tag",
+  "unsigned": true,
+  "annotationSha256": "44a25f3b68d6b2b647244b868f66afe911f998448caa7251f82afc79f535f928",
+  "annotationMatches": true,
+  "cleanClone": true,
+  "trackedFiles": 369,
+  "rawByteMismatches": 0,
+  "protectedFilesBefore": {
+    "package.json": "122d50a6f8a02ae07854e4ad3f8e7f90ceeac0f0e84a20c5e94f43013d3040e6",
+    "pnpm-lock.yaml": "6d97ff82925fa35cae40bc5e3ede57395c86bea67c54f5c9a4b90b8bd1643cca",
+    "apps/web/next-env.d.ts": "0f70629890b72a0a82e91972cc032c04b658b26c265373cb711cf576bfbf8fcc"
+  },
+  "mainImported": true,
+  "mainHead": "565242bf198196975d64949f37e8654bce2a215b",
+  "mainWorkingTreeUnchanged": true,
+  "protectedFilesAfter": {
+    "package.json": "122d50a6f8a02ae07854e4ad3f8e7f90ceeac0f0e84a20c5e94f43013d3040e6",
+    "pnpm-lock.yaml": "6d97ff82925fa35cae40bc5e3ede57395c86bea67c54f5c9a4b90b8bd1643cca",
+    "apps/web/next-env.d.ts": "0f70629890b72a0a82e91972cc032c04b658b26c265373cb711cf576bfbf8fcc"
+  },
+  "clone": "E:/code/Aevum-release-set25",
+  "mainRepository": "E:/code/Aevum",
+  "cloneLocalAutocrlf": false,
+  "mainAndGlobalGitConfigurationUnchanged": true,
+  "tools": {
+    "node": "v24.13.1",
+    "pnpm": "10.30.0",
+    "git": "2.51.0.windows.2",
+    "prisma": "7.10.0",
+    "next": "16.3.5",
+    "postgres": "17.11 (Debian 17.11-1.pgdg12+2)",
+    "pgvector": "0.8.6"
+  },
+  "manifests": [
+    {
+      "file": "apps/api/package.json",
+      "sha256": "6e8f952af85016e327a156c9c734962d9470425970cc5e2223491434b9cd8bd4"
+    },
+    {
+      "file": "apps/web/package.json",
+      "sha256": "33e9a6defaf6c68666b0fe5ae80d5e9f81058c0fc39562aca4be87ffef4e59a7"
+    },
+    {
+      "file": "package.json",
+      "sha256": "d0b256edb6d85831efc8f78f9ecfb20b6705f608e7703038de3a142080bb3042"
+    },
+    {
+      "file": "packages/shared/package.json",
+      "sha256": "d566e9f40502afb75f80640232b1dd7d50e3a6d184f70fcb7a25ba20cf0bad23"
+    },
+    {
+      "file": "pnpm-lock.yaml",
+      "sha256": "c5431b1ad1b28034a775f3f9498bb8cba835599070e4f773195cfe7fd0e6854e"
+    }
+  ],
+  "migrations": [
+    {
+      "file": "apps/api/prisma/migrations/20260920000000_enable_vector/migration.sql",
+      "sha256": "4a28859113aec1ef75607a0bb68eab65f66b91546875d02e0cd6f014fbc06714"
+    },
+    {
+      "file": "apps/api/prisma/migrations/20260921120000_identity_core/migration.sql",
+      "sha256": "2fd0a8c2867161512976e2861a7fd92ec17f0f1186b88d8f93890ba8ba2c9925"
+    },
+    {
+      "file": "apps/api/prisma/migrations/20260923000000_generation_attempts/migration.sql",
+      "sha256": "429a351000ea0411ec288f6b2cd3a39ace6b115617276e013db29b7d7fae01ee"
+    },
+    {
+      "file": "apps/api/prisma/migrations/20260924000000_memory_foundation/migration.sql",
+      "sha256": "ff9afec48ff67751a24e5647672da5329f4ecebf48935e60900a318887d7f6b1"
+    },
+    {
+      "file": "apps/api/prisma/migrations/20260925000000_search_job_types/migration.sql",
+      "sha256": "3ef2aca06783bdc7023b8f967d092cd1fca4414872434c7103eb708854bd61f5"
+    },
+    {
+      "file": "apps/api/prisma/migrations/20260925000100_search_foundation/migration.sql",
+      "sha256": "1a28be2e770d1ad6a419d17d5c2f1d4496657f104064d30cf1090854c54e0bcb"
+    },
+    {
+      "file": "apps/api/prisma/migrations/20260926000000_generation_evidence/migration.sql",
+      "sha256": "a7c23d485449271e4d5de1d5bd4532de35e96a31d6bbaf6a81b662f8dea85805"
+    },
+    {
+      "file": "apps/api/prisma/migrations/20260927000000_goals_projects/migration.sql",
+      "sha256": "e6ebfd2a3f51bb8956baf2e51b9017e96380fe54ab90cdfa2a625ea5819bfabc"
+    },
+    {
+      "file": "apps/api/prisma/migrations/20260928000000_set20_knowledge_surfaces/migration.sql",
+      "sha256": "a12b9064fb0d680d6674821db5793368699c31eb60a18ad9bc87873cd6eb456c"
+    },
+    {
+      "file": "apps/api/prisma/migrations/20260929000000_journal_origin/migration.sql",
+      "sha256": "affa3943c2819147ab61422210a807cfd2604f5aa0985ceedf1f9e8ac0786ffb"
+    },
+    {
+      "file": "apps/api/prisma/migrations/20260929000100_journal_capture/migration.sql",
+      "sha256": "7db54d90974b1d91b264cef1b18937eb9e3d8ecc3785eca50b095bae8ab5d8ea"
+    },
+    {
+      "file": "apps/api/prisma/migrations/20260930000000_journal_retrieval/migration.sql",
+      "sha256": "f1468630d64bbb3ea914892969229e130d5893cffa62a6efa92be5f74b0ca2ed"
+    },
+    {
+      "file": "apps/api/prisma/migrations/migration_lock.toml",
+      "sha256": "1db17a8d051aa136110736752c5e1f8b7ed92b6ea8e803112fbbe2497047c210"
+    }
+  ],
+  "freshDatabase": {
+    "database": "aevum_set25_release_1791728885925_test",
+    "serverVersion": "17.11 (Debian 17.11-1.pgdg12+2)",
+    "availableVectorVersion": "0.8.6",
+    "source": "bd687d4454abc2492f5c17f49219b18bdf40b384",
+    "existingDatabasesPreserved": true,
+    "migrations": 12,
+    "exactChecksumsMatch": true,
+    "vectorVersion": "0.8.6",
+    "embeddingType": "vector(1536)",
+    "gin": true,
+    "cosineHnsw": true,
+    "expectedConstraintsVerified": [
+      "auth_identities_user_id_fkey",
+      "sessions_user_id_fkey",
+      "conversations_user_id_fkey",
+      "messages_user_id_fkey",
+      "messages_conversation_id_user_id_fkey",
+      "idempotency_records_user_id_fkey",
+      "idempotency_records_conversation_id_fkey",
+      "idempotency_records_message_id_fkey",
+      "users_positive_version",
+      "conversations_positive_counters",
+      "messages_content_and_sequence",
+      "retired_receipt_scrubbed",
+      "generation_attempts_user_id_fkey",
+      "generation_attempts_conversation_id_user_id_fkey",
+      "generation_attempts_user_message_id_user_id_conversation_i_fkey",
+      "generation_attempts_assistant_message_id_user_id_conversat_fkey",
+      "generation_lifecycle",
+      "generation_nonnegative_usage",
+      "idempotency_records_memory_id_user_id_fkey",
+      "idempotency_records_memory_version_id_user_id_fkey",
+      "memories_user_id_fkey",
+      "memories_active_version_id_id_user_id_fkey",
+      "memories_superseded_by_memory_id_user_id_fkey",
+      "memory_versions_memory_id_user_id_fkey",
+      "memory_provenance_memory_version_id_user_id_fkey",
+      "memory_provenance_message_id_user_id_source_message_role_fkey",
+      "jobs_user_id_fkey",
+      "jobs_source_message_id_user_id_source_message_role_fkey",
+      "memories_values",
+      "memory_version_values",
+      "provenance_offsets",
+      "jobs_lease_shape",
+      "memory_retired_receipt_scrubbed",
+      "jobs_source_memory_id_user_id_fkey",
+      "jobs_search_document_id_source_memory_id_user_id_fkey",
+      "search_documents_user_id_fkey",
+      "search_documents_memory_id_user_id_fkey",
+      "search_documents_memory_version_id_memory_id_user_id_fkey",
+      "search_documents_message_id_user_id_fkey",
+      "search_document_values",
+      "jobs_values",
+      "generation_evidence_generation_attempt_id_user_id_fkey",
+      "generation_evidence_memory_id_user_id_fkey",
+      "generation_evidence_memory_version_id_memory_id_user_id_fkey",
+      "generation_evidence_message_id_user_id_source_message_role_fkey",
+      "generation_evidence_bounds",
+      "goals_user_id_fkey",
+      "projects_user_id_fkey",
+      "projects_goal_id_user_id_fkey",
+      "memory_goal_relations_user_id_fkey",
+      "memory_goal_relations_memory_id_user_id_fkey",
+      "memory_goal_relations_goal_id_user_id_fkey",
+      "memory_project_relations_user_id_fkey",
+      "memory_project_relations_memory_id_user_id_fkey",
+      "memory_project_relations_project_id_user_id_fkey",
+      "idempotency_records_goal_id_user_id_fkey",
+      "idempotency_records_project_id_user_id_fkey",
+      "goals_values",
+      "projects_values",
+      "goal_project_retired_receipt_scrubbed",
+      "generation_evidence_goal_id_user_id_fkey",
+      "generation_evidence_project_id_user_id_fkey",
+      "jobs_source_goal_id_user_id_fkey",
+      "jobs_source_project_id_user_id_fkey",
+      "jobs_search_document_id_source_goal_id_user_id_fkey",
+      "jobs_search_document_id_source_project_id_user_id_fkey",
+      "search_documents_goal_id_user_id_fkey",
+      "search_documents_project_id_user_id_fkey",
+      "journal_entries_user_id_fkey",
+      "journal_entries_current_version_id_id_user_id_fkey",
+      "journal_entry_versions_journal_entry_id_user_id_fkey",
+      "idempotency_records_journal_entry_id_user_id_fkey",
+      "memory_provenance_journal_entry_id_user_id_fkey",
+      "memory_provenance_journal_entry_version_id_journal_entry_i_fkey",
+      "jobs_source_journal_entry_id_user_id_fkey",
+      "jobs_source_journal_entry_version_id_source_journal_entry__fkey",
+      "journal_entry_values",
+      "journal_snapshot_values",
+      "journal_retired_receipt_scrubbed",
+      "provenance_shape",
+      "generation_evidence_journal_entry_id_user_id_fkey",
+      "evidence_journal_version_fk",
+      "jobs_search_document_id_source_journal_entry_id_user_id_fkey",
+      "search_documents_journal_entry_id_user_id_fkey",
+      "search_documents_journal_version_fk",
+      "search_document_source",
+      "generation_evidence_source_shape",
+      "search_document_embedding",
+      "generation_context_shape",
+      "jobs_typed_shape",
+      "journal_embedding_skip_shape"
+    ],
+    "expectedIndexesVerified": [
+      "auth_identities_user_id_key",
+      "auth_identities_provider_provider_account_id_key",
+      "sessions_token_hash_key",
+      "sessions_user_id_revoked_at_idx",
+      "sessions_expires_at_idx",
+      "conversations_user_id_last_activity_at_id_idx",
+      "conversations_user_id_archived_at_last_activity_at_id_idx",
+      "conversations_id_user_id_key",
+      "messages_user_id_conversation_id_sequence_idx",
+      "messages_conversation_id_sequence_key",
+      "messages_id_user_id_key",
+      "idempotency_records_expires_at_idx",
+      "idempotency_records_user_id_conversation_id_idx",
+      "idempotency_records_user_id_message_id_idx",
+      "idempotency_records_user_id_operation_key_hash_key",
+      "generation_attempts_assistant_message_id_key",
+      "generation_attempts_user_id_started_at_idx",
+      "generation_attempts_user_id_status_deadline_at_idx",
+      "generation_attempts_conversation_id_started_at_id_idx",
+      "generation_attempts_user_message_id_idx",
+      "generation_attempts_assistant_message_id_user_id_conversati_key",
+      "messages_id_user_id_conversation_id_key",
+      "generation_one_active_per_conversation",
+      "generation_one_completed_per_source",
+      "memories_user_id_status_updated_at_id_idx",
+      "memories_user_id_updated_at_id_idx",
+      "memories_user_id_superseded_by_memory_id_idx",
+      "memories_id_user_id_key",
+      "memory_versions_user_id_content_hash_idx",
+      "memory_versions_memory_id_version_key",
+      "memory_versions_id_user_id_key",
+      "memory_versions_id_memory_id_user_id_key",
+      "memory_provenance_memory_version_id_idx",
+      "memory_provenance_user_id_message_id_idx",
+      "jobs_user_id_type_source_message_id_prompt_version_key",
+      "messages_id_user_id_role_key",
+      "idempotency_records_user_id_memory_id_idx",
+      "idempotency_records_user_id_memory_version_id_idx",
+      "provenance_message_once",
+      "memory_versions_lexical",
+      "jobs_one_processing_user",
+      "jobs_pending",
+      "jobs_leases",
+      "search_documents_memory_version_id_idx",
+      "search_documents_user_id_memory_id_key",
+      "search_documents_user_id_message_id_key",
+      "search_documents_id_memory_id_user_id_key",
+      "jobs_user_id_source_memory_id_idx",
+      "jobs_user_id_source_message_id_idx",
+      "jobs_search_document_id_idx",
+      "search_documents_fts_idx",
+      "jobs_pending_memory_reindex",
+      "jobs_pending_message_reindex",
+      "jobs_active_embedding",
+      "generation_evidence_user_id_memory_id_idx",
+      "generation_evidence_user_id_memory_version_id_idx",
+      "generation_evidence_user_id_message_id_idx",
+      "generation_evidence_generation_attempt_id_ordinal_key",
+      "generation_evidence_generation_attempt_id_evidence_label_key",
+      "generation_evidence_generation_attempt_id_memory_id_key",
+      "generation_evidence_generation_attempt_id_message_id_key",
+      "generation_attempts_id_user_id_key",
+      "goals_status_order_idx",
+      "goals_order_idx",
+      "goals_id_user_id_key",
+      "projects_order_idx",
+      "projects_status_order_idx",
+      "projects_goal_order_idx",
+      "projects_goal_status_order_idx",
+      "projects_id_user_id_key",
+      "memory_goal_relations_order_idx",
+      "memory_project_relations_order_idx",
+      "idempotency_records_user_id_goal_id_idx",
+      "idempotency_records_user_id_project_id_idx",
+      "goals_created_timeline_idx",
+      "goals_status_timeline_idx",
+      "projects_created_timeline_idx",
+      "projects_status_timeline_idx",
+      "generation_evidence_user_id_goal_id_idx",
+      "generation_evidence_user_id_project_id_idx",
+      "generation_evidence_generation_attempt_id_goal_id_key",
+      "generation_evidence_generation_attempt_id_project_id_key",
+      "jobs_user_id_source_goal_id_idx",
+      "jobs_user_id_source_project_id_idx",
+      "search_documents_user_id_goal_id_key",
+      "search_documents_user_id_project_id_key",
+      "search_documents_id_goal_id_user_id_key",
+      "search_documents_id_project_id_user_id_key",
+      "jobs_pending_goal_reindex",
+      "jobs_pending_project_reindex",
+      "journal_entries_user_id_updated_at_id_idx",
+      "journal_entries_id_user_id_key",
+      "journal_entry_versions_user_id_entry_date_journal_entry_id_idx",
+      "journal_entry_versions_user_id_journal_entry_id_ordinal_idx",
+      "journal_entry_versions_tag_keys_idx",
+      "journal_entry_versions_journal_entry_id_ordinal_key",
+      "journal_entry_versions_id_journal_entry_id_user_id_key",
+      "idempotency_records_user_id_journal_entry_id_idx",
+      "memory_provenance_user_id_journal_entry_id_idx",
+      "memory_provenance_user_id_journal_entry_version_id_idx",
+      "jobs_user_id_source_journal_entry_id_idx",
+      "jobs_journal_logical_key",
+      "provenance_manual_once",
+      "provenance_journal_once",
+      "jobs_pending_journal_extract",
+      "journal_versions_material_key",
+      "generation_evidence_user_id_journal_entry_id_idx",
+      "generation_evidence_user_id_journal_entry_version_id_idx",
+      "generation_evidence_generation_attempt_id_journal_entry_id_key",
+      "search_documents_journal_entry_version_id_idx",
+      "search_documents_user_id_journal_entry_id_key",
+      "search_documents_id_journal_entry_id_user_id_key",
+      "jobs_pending_journal_reindex",
+      "search_documents_embedding_hnsw_idx"
+    ],
+    "expectedTriggersVerified": [
+      "memory_version_immutable",
+      "memory_final_integrity",
+      "memory_version_final_integrity",
+      "provenance_final_integrity",
+      "memory_supersession_integrity",
+      "memory_provenance_source_integrity",
+      "generation_evidence_guard",
+      "journal_version_immutable",
+      "journal_entry_integrity",
+      "journal_version_integrity",
+      "journal_evidence_guard"
+    ],
+    "identities": [
+      {
+        "name": "20260920000000_enable_vector",
+        "checksum": "4a28859113aec1ef75607a0bb68eab65f66b91546875d02e0cd6f014fbc06714"
+      },
+      {
+        "name": "20260921120000_identity_core",
+        "checksum": "2fd0a8c2867161512976e2861a7fd92ec17f0f1186b88d8f93890ba8ba2c9925"
+      },
+      {
+        "name": "20260923000000_generation_attempts",
+        "checksum": "429a351000ea0411ec288f6b2cd3a39ace6b115617276e013db29b7d7fae01ee"
+      },
+      {
+        "name": "20260924000000_memory_foundation",
+        "checksum": "ff9afec48ff67751a24e5647672da5329f4ecebf48935e60900a318887d7f6b1"
+      },
+      {
+        "name": "20260925000000_search_job_types",
+        "checksum": "3ef2aca06783bdc7023b8f967d092cd1fca4414872434c7103eb708854bd61f5"
+      },
+      {
+        "name": "20260925000100_search_foundation",
+        "checksum": "1a28be2e770d1ad6a419d17d5c2f1d4496657f104064d30cf1090854c54e0bcb"
+      },
+      {
+        "name": "20260926000000_generation_evidence",
+        "checksum": "a7c23d485449271e4d5de1d5bd4532de35e96a31d6bbaf6a81b662f8dea85805"
+      },
+      {
+        "name": "20260927000000_goals_projects",
+        "checksum": "e6ebfd2a3f51bb8956baf2e51b9017e96380fe54ab90cdfa2a625ea5819bfabc"
+      },
+      {
+        "name": "20260928000000_set20_knowledge_surfaces",
+        "checksum": "a12b9064fb0d680d6674821db5793368699c31eb60a18ad9bc87873cd6eb456c"
+      },
+      {
+        "name": "20260929000000_journal_origin",
+        "checksum": "affa3943c2819147ab61422210a807cfd2604f5aa0985ceedf1f9e8ac0786ffb"
+      },
+      {
+        "name": "20260929000100_journal_capture",
+        "checksum": "7db54d90974b1d91b264cef1b18937eb9e3d8ecc3785eca50b095bae8ab5d8ea"
+      },
+      {
+        "name": "20260930000000_journal_retrieval",
+        "checksum": "f1468630d64bbb3ea914892969229e130d5893cffa62a6efa92be5f74b0ca2ed"
+      }
+    ],
+    "status": "up-to-date",
+    "drift": "none"
+  },
+  "audit": {
+    "date": "2026-10-11",
+    "candidate": "bd687d4454abc2492f5c17f49219b18bdf40b384",
+    "assessment": "No new or newly reachable high/critical finding identified under unchanged V1 assumptions; not advisory-free; deployment-specific review remains required.",
+    "audits": [
+      {
+        "label": "audit-prod",
+        "exit": 1,
+        "counts": {
+          "info": 0,
+          "low": 1,
+          "moderate": 5,
+          "high": 5,
+          "critical": 1
+        },
+        "newAdvisories": [],
+        "findings": [
+          {
+            "id": "GHSA-ggr8-5vv4-36mx",
+            "module": "deepmerge-ts",
+            "severity": "high",
+            "url": "https://github.com/advisories/GHSA-ggr8-5vv4-36mx",
+            "classification": "Prisma configuration is repository-owned; no application deepmerge call or untrusted cyclic-object path."
+          },
+          {
+            "id": "GHSA-3f6p-5ww8-9rcr",
+            "module": "mysql2",
+            "severity": "high",
+            "url": "https://github.com/advisories/GHSA-3f6p-5ww8-9rcr",
+            "classification": "Application accepts PostgreSQL URLs only and uses pg/Prisma PostgreSQL; no MySQL authentication path."
+          },
+          {
+            "id": "GHSA-rgwj-5xj2-c3m3",
+            "module": "mysql2",
+            "severity": "moderate",
+            "url": "https://github.com/advisories/GHSA-rgwj-5xj2-c3m3",
+            "classification": "No MySQL connection or compressed MySQL protocol path."
+          },
+          {
+            "id": "GHSA-vcvr-r3jv-pc5j",
+            "module": "next",
+            "severity": "critical",
+            "url": "https://github.com/advisories/GHSA-vcvr-r3jv-pc5j",
+            "classification": "No next/og or ImageResponse route; no attacker-controlled SVG image generation."
+          },
+          {
+            "id": "GHSA-68fv-2mgg-jv7q",
+            "module": "source-map-js",
+            "severity": "high",
+            "url": "https://github.com/advisories/GHSA-68fv-2mgg-jv7q",
+            "classification": "Build inputs are repository-owned; no source-map ingestion or public build feature."
+          },
+          {
+            "id": "GHSA-wq5f-xc86-pv6w",
+            "module": "sharp",
+            "severity": "high",
+            "url": "https://github.com/advisories/GHSA-wq5f-xc86-pv6w",
+            "classification": "No uploads, remote images or application sharp SVG decoding; unchanged Set 24 SVG rejection evidence retained. Linux deployment must reassess runtime-specific applicability."
+          },
+          {
+            "id": "GHSA-3w37-wq28-93x7",
+            "module": "next",
+            "severity": "moderate",
+            "url": "https://github.com/advisories/GHSA-3w37-wq28-93x7",
+            "classification": "No Cache Components/use-cache with Draft Mode."
+          },
+          {
+            "id": "GHSA-4jqv-mc3x-m676",
+            "module": "next",
+            "severity": "moderate",
+            "url": "https://github.com/advisories/GHSA-4jqv-mc3x-m676",
+            "classification": "No Pages Router SSG/ISR routes."
+          },
+          {
+            "id": "GHSA-39w2-rjm5-chcv",
+            "module": "next",
+            "severity": "low",
+            "url": "https://github.com/advisories/GHSA-39w2-rjm5-chcv",
+            "classification": "Residual local-development risk retained; production must use next start and no exposed next dev."
+          },
+          {
+            "id": "GHSA-f87g-xv8r-7p7x",
+            "module": "next",
+            "severity": "moderate",
+            "url": "https://github.com/advisories/GHSA-f87g-xv8r-7p7x",
+            "classification": "No dynamic metadata image routes."
+          },
+          {
+            "id": "GHSA-mcj8-r9mp-w47p",
+            "module": "next",
+            "severity": "moderate",
+            "url": "https://github.com/advisories/GHSA-mcj8-r9mp-w47p",
+            "classification": "No root catch-all SSG/ISR route."
+          },
+          {
+            "id": "GHSA-cjq9-62q9-8jv4",
+            "module": "next",
+            "severity": "high",
+            "url": "https://github.com/advisories/GHSA-cjq9-62q9-8jv4",
+            "classification": "No configured images.remotePatterns; unchanged Next config has no allowlisted remote image path."
+          }
+        ]
+      },
+      {
+        "label": "audit-full",
+        "exit": 1,
+        "counts": {
+          "info": 0,
+          "low": 1,
+          "moderate": 5,
+          "high": 6,
+          "critical": 1
+        },
+        "newAdvisories": [],
+        "findings": [
+          {
+            "id": "GHSA-ggr8-5vv4-36mx",
+            "module": "deepmerge-ts",
+            "severity": "high",
+            "url": "https://github.com/advisories/GHSA-ggr8-5vv4-36mx",
+            "classification": "Prisma configuration is repository-owned; no application deepmerge call or untrusted cyclic-object path."
+          },
+          {
+            "id": "GHSA-3f6p-5ww8-9rcr",
+            "module": "mysql2",
+            "severity": "high",
+            "url": "https://github.com/advisories/GHSA-3f6p-5ww8-9rcr",
+            "classification": "Application accepts PostgreSQL URLs only and uses pg/Prisma PostgreSQL; no MySQL authentication path."
+          },
+          {
+            "id": "GHSA-rgwj-5xj2-c3m3",
+            "module": "mysql2",
+            "severity": "moderate",
+            "url": "https://github.com/advisories/GHSA-rgwj-5xj2-c3m3",
+            "classification": "No MySQL connection or compressed MySQL protocol path."
+          },
+          {
+            "id": "GHSA-vcvr-r3jv-pc5j",
+            "module": "next",
+            "severity": "critical",
+            "url": "https://github.com/advisories/GHSA-vcvr-r3jv-pc5j",
+            "classification": "No next/og or ImageResponse route; no attacker-controlled SVG image generation."
+          },
+          {
+            "id": "GHSA-vfj7-8cjw-p6xm",
+            "module": "braces",
+            "severity": "high",
+            "url": "https://github.com/advisories/GHSA-vfj7-8cjw-p6xm",
+            "classification": "Development lint tooling uses repository-controlled glob patterns; no user-supplied pattern path."
+          },
+          {
+            "id": "GHSA-68fv-2mgg-jv7q",
+            "module": "source-map-js",
+            "severity": "high",
+            "url": "https://github.com/advisories/GHSA-68fv-2mgg-jv7q",
+            "classification": "Build inputs are repository-owned; no source-map ingestion or public build feature."
+          },
+          {
+            "id": "GHSA-wq5f-xc86-pv6w",
+            "module": "sharp",
+            "severity": "high",
+            "url": "https://github.com/advisories/GHSA-wq5f-xc86-pv6w",
+            "classification": "No uploads, remote images or application sharp SVG decoding; unchanged Set 24 SVG rejection evidence retained. Linux deployment must reassess runtime-specific applicability."
+          },
+          {
+            "id": "GHSA-3w37-wq28-93x7",
+            "module": "next",
+            "severity": "moderate",
+            "url": "https://github.com/advisories/GHSA-3w37-wq28-93x7",
+            "classification": "No Cache Components/use-cache with Draft Mode."
+          },
+          {
+            "id": "GHSA-4jqv-mc3x-m676",
+            "module": "next",
+            "severity": "moderate",
+            "url": "https://github.com/advisories/GHSA-4jqv-mc3x-m676",
+            "classification": "No Pages Router SSG/ISR routes."
+          },
+          {
+            "id": "GHSA-39w2-rjm5-chcv",
+            "module": "next",
+            "severity": "low",
+            "url": "https://github.com/advisories/GHSA-39w2-rjm5-chcv",
+            "classification": "Residual local-development risk retained; production must use next start and no exposed next dev."
+          },
+          {
+            "id": "GHSA-f87g-xv8r-7p7x",
+            "module": "next",
+            "severity": "moderate",
+            "url": "https://github.com/advisories/GHSA-f87g-xv8r-7p7x",
+            "classification": "No dynamic metadata image routes."
+          },
+          {
+            "id": "GHSA-mcj8-r9mp-w47p",
+            "module": "next",
+            "severity": "moderate",
+            "url": "https://github.com/advisories/GHSA-mcj8-r9mp-w47p",
+            "classification": "No root catch-all SSG/ISR route."
+          },
+          {
+            "id": "GHSA-cjq9-62q9-8jv4",
+            "module": "next",
+            "severity": "high",
+            "url": "https://github.com/advisories/GHSA-cjq9-62q9-8jv4",
+            "classification": "No configured images.remotePatterns; unchanged Next config has no allowlisted remote image path."
+          }
+        ]
+      }
+    ]
+  },
+  "secretScan": {
+    "trackedFiles": 369,
+    "builtFiles": 518,
+    "findings": [],
+    "scope": "Local source/build pattern scan; no repository upload; no claim of comprehensive credential discovery."
+  },
+  "finalByteAudit": {
+    "candidate": "bd687d4454abc2492f5c17f49219b18bdf40b384",
+    "tree": "46fa5b0a2ce400b5fcc33faab8ffae55d5e4695d",
+    "indexTree": "46fa5b0a2ce400b5fcc33faab8ffae55d5e4695d",
+    "trackedFiles": 369,
+    "mismatches": [],
+    "status": ""
+  },
+  "commands": [
+    {
+      "command": "git clone --no-hardlinks --no-checkout E:/code/Aevum E:/code/Aevum-release-set25",
+      "exit": 0
+    },
+    {
+      "command": "git -C E:/code/Aevum-release-set25 config core.autocrlf false",
+      "exit": 0
+    },
+    {
+      "command": "git -C E:/code/Aevum-release-set25 checkout --detach bd687d4454abc2492f5c17f49219b18bdf40b384",
+      "exit": 0
+    },
+    {
+      "command": "git rev-parse HEAD; git rev-parse HEAD^{tree}; git write-tree; git status --porcelain=v1 --untracked-files=all",
+      "exit": 0
+    },
+    {
+      "command": "node (external binary-safe tracked-file audit: git ls-tree -r -z; SHA-1 Git blob header plus physical bytes; SHA-256 migration comparison)",
+      "exit": 0
+    },
+    {
+      "command": "pnpm install --offline --frozen-lockfile",
+      "exit": 0
+    },
+    {
+      "command": "pnpm prisma:validate",
+      "exit": 0
+    },
+    {
+      "command": "pnpm prisma:generate",
+      "exit": 0
+    },
+    {
+      "command": "pnpm --filter @aevum/web exec next typegen",
+      "exit": 0
+    },
+    {
+      "command": "pnpm typecheck",
+      "exit": 0
+    },
+    {
+      "command": "pnpm build",
+      "exit": 0
+    },
+    {
+      "command": "CREATE DATABASE \"aevum_set25_release_1791728885925_test\" TEMPLATE template0 (local PostgreSQL only)",
+      "exit": 0
+    },
+    {
+      "command": "pnpm prisma:migrate:deploy (only aevum_set25_release_1791728885925_test)",
+      "exit": 0
+    },
+    {
+      "command": "pnpm prisma:migrate:status (only aevum_set25_release_1791728885925_test)",
+      "exit": 0
+    },
+    {
+      "command": "pnpm --filter @aevum/api exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code (only aevum_set25_release_1791728885925_test)",
+      "exit": 0
+    },
+    {
+      "command": "node (external read-only catalog and exact migration checksum verification)",
+      "exit": 0
+    },
+    {
+      "command": "pnpm audit --prod --json",
+      "exit": 1
+    },
+    {
+      "command": "pnpm audit --json",
+      "exit": 1
+    },
+    {
+      "command": "node scripts/check-secrets.mjs",
+      "exit": 0
+    },
+    {
+      "command": "git diff --check",
+      "exit": 0
+    },
+    {
+      "command": "git diff --exit-code bd687d4454abc2492f5c17f49219b18bdf40b384",
+      "exit": 0
+    },
+    {
+      "command": "git -c tag.gpgSign=false tag --no-sign --cleanup=verbatim -a v1.0.0 bd687d4454abc2492f5c17f49219b18bdf40b384 -F C:/Users/loueg/AppData/Local/Temp/aevum-set25-exact-release-evidence/release-notes.md",
+      "exit": 0
+    },
+    {
+      "command": "git cat-file -t refs/tags/v1.0.0; git rev-parse refs/tags/v1.0.0; git rev-parse refs/tags/v1.0.0^{}; git rev-parse refs/tags/v1.0.0^{tree}; git cat-file tag refs/tags/v1.0.0",
+      "exit": 0
+    },
+    {
+      "command": "git fetch --no-tags --no-write-fetch-head E:/code/Aevum-release-set25 refs/tags/v1.0.0:refs/tags/v1.0.0 (main repository; local filesystem transfer only)",
+      "exit": 0
+    }
+  ],
+  "install": {
+    "offline": true,
+    "packages": 648,
+    "reused": 648,
+    "downloaded": 0,
+    "registryFallback": false
+  },
+  "configuration": {
+    "NEXT_PUBLIC_API_BASE_URL": "https://release-validation.invalid/api/v1",
+    "OPENAI_API_KEY": "empty",
+    "AEVUM_MEMORY_WORKER_ENABLED": false,
+    "AEVUM_SEARCH_WORKER_ENABLED": false,
+    "AEVUM_EMBEDDING_ENABLED": false,
+    "NEXT_TELEMETRY_DISABLED": true,
+    "databaseCredentials": "Process-only; never recorded; no .env copied"
+  },
+  "set24Evidence": {
+    "report": "docs/phase-9-set-24.md",
+    "acceptance": "specs/features/v1-release-acceptance.md",
+    "dependencyReview": "docs/v1-dependency-audit.md",
+    "automatedTests": 261,
+    "rerunInSet25": false
+  },
+  "legacyDatabaseWarning": "The older Set 24 disposable database retained CRLF-representation migration checksums. It is unchanged and is not exact-release database evidence. Future existing production migration histories with byte-different files require target-specific compatibility review; never automatically rewrite migration checksums/history. Fresh targets must use exact committed release migrations.",
+  "logs": {
+    "directory": "C:/Users/loueg/AppData/Local/Temp/aevum-set25-exact-release-evidence",
+    "files": [
+      {
+        "file": "audit-full.log",
+        "sha256": "cbfd4fca8717b7ae6d4c89a99a5c04256d28ccc0b2fe807cb514c1190a01e655"
+      },
+      {
+        "file": "audit-prod.log",
+        "sha256": "97b0283a5eb6be6ca7c9c0c797047cda60577f5471a1189a60b03f4fd407519f"
+      },
+      {
+        "file": "build.log",
+        "sha256": "97e38c1d545b0d06b37a29fbf93b0edd9a2be252fe62cfd5c32d003078076272"
+      },
+      {
+        "file": "fresh-migration-deploy.log",
+        "sha256": "c51e393b0ffb7d66c80de173fb7af164c0ad65ec3a6e4b98202054a9da960287"
+      },
+      {
+        "file": "fresh-migration-drift.log",
+        "sha256": "28614ba0912fb93108f19532a086a42d352bd3f36641d20c39452e993e7575ce"
+      },
+      {
+        "file": "fresh-migration-status.log",
+        "sha256": "094de53cdb63e64905274a17ac1b0073d3abe3e5d4a548829167c55fe4719cd9"
+      },
+      {
+        "file": "install-offline.log",
+        "sha256": "2370535e2ca0e8a50c731482546b2351675ce59918107a8dfd8982fb586ef173"
+      },
+      {
+        "file": "next-typegen.log",
+        "sha256": "8b0db89a1e25137a4cb79143a4ea63ae347e6f5f2247f026d984e133255d3084"
+      },
+      {
+        "file": "prisma-generate.log",
+        "sha256": "21e7955f8f6ed10f25424775befcfe63d2f97aa600eae4248d7e1fd8265b64e6"
+      },
+      {
+        "file": "prisma-validate.log",
+        "sha256": "2c8aa3224c788c24ff2f6b0b9ab8acca73a671084ac504f002b330d3e445a6d4"
+      },
+      {
+        "file": "secret-scan.log",
+        "sha256": "c287540fd7e622bf786f5998501cb7ea52792b086a809d1609ce7f0b056276e0"
+      },
+      {
+        "file": "typecheck.log",
+        "sha256": "b2f1d44ad0ef3307fc86ad8f91523db5f97d463d6ac0bc8c74aa47072753185b"
+      }
+    ]
+  },
+  "scope": {
+    "localTagOnly": true,
+    "remotePublication": false,
+    "productionDeployment": false,
+    "providerCalls": 0,
+    "newDependencies": 0,
+    "newMigrations": 0,
+    "newSourceCommits": 0
+  }
+}

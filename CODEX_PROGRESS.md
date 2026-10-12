@@ -1,8 +1,23 @@
 # Aevum — Codex Progress
 
-## Current state — Phase 9 / Set 24 complete, 2026-10-10
+## Current state — Phase 10 / Set 25 Checkpoint A complete, 2026-10-11
 
-**V1 release-ready under the documented deployment assumptions.** Applied DEC-756–815 and the user-approved `specs/decisions/phase-9-set-24-implementation-amendment.md`, recorded before implementation. Verified specification checkpoint `65c867d5f8d1bef03466f6bed5f6c60cbbc2786f` and prior Set 23 implementation `e6b6775`. Candidate changes are uncommitted; no tag, deployment, push, version bump or next-set work was performed.
+**Aevum V1.0.0 release candidate tagged locally.** Applied DEC-816–870 and the explicit local-checkpoint, exact-clone, fresh disposable database and local tag-transfer approvals. Ordinary unsigned annotated `v1.0.0` has tag object `dfb0a5f5db8f3d561b95dd8a4fd2a8065b5c0657`, peels to `bd687d4454abc2492f5c17f49219b18bdf40b384`, and selects tree `46fa5b0a2ce400b5fcc33faab8ffae55d5e4695d`. Identical object verified in the exact release clone and main local repository. No new source commit or version bump.
+
+Full report: [docs/phase-10-set-25.md](docs/phase-10-set-25.md). Durable hashes, command/results, audit classification and tag evidence: [provenance](docs/releases/v1.0.0/provenance.json). Exact annotation: [release notes](docs/releases/v1.0.0/release-notes.md).
+
+- Exact clone `E:/code/Aevum-release-set25`: clone-local core.autocrlf=false only; all 369 tracked files match raw candidate blob IDs, all 13 migration files match SHA-256, candidate/index trees match, final status clean. No main-checkout state copied.
+- Repeated frozen offline install, Prisma validate/generate, Next type generation, typecheck and production build all passed in this clone. All 648 packages came from cache; zero downloads or dependency changes. Non-sensitive placeholder web API URL, no OpenAI key, workers/embeddings off, Next telemetry off.
+- Fresh authorized `aevum_set25_release_1791728885925_test` retained: all 12 existing migrations deployed once; exact LF migration checksums, current status, zero drift, pgvector 0.8.6/vector(1536), GIN/cosine HNSW and 91 constraints/114 indexes/11 triggers passed. Existing databases/volumes unchanged. No new migration or synthetic user.
+- Fresh audits match the documented Set 24 set: production 1 critical/5 high/5 moderate/1 low; full adds one high. Nonzero audit exits were reviewed under the approved applicability rule. No new or newly reachable high/critical issue found under unchanged V1 assumptions; deployment-specific reassessment remains required. No audit fix.
+- Local secret scan passed across 369 source/518 built files. All three protected main-tree hashes remain unchanged. Local tag import altered no working-tree files. Reporting changes remain uncommitted outside the tagged candidate.
+- Earlier linked-worktree CRLF gates failed and were preserved as failed evidence. New clone reran validation. Old Set 24 database checksums match CRLF bytes and are not exact-release evidence; they were not rewritten. Future existing production migration history with byte-different files requires target-specific assessment, never automatic checksum repair.
+
+Set 24's 261 tests and prior retrieval/browser/backup results remain accepted historical evidence, not a newly repeated Set 25 suite. No unresolved Checkpoint A gate remains. Operational limits remain those documented below: Chromium-only formal browser acceptance, no HA/SLA/exhaustive accessibility/production-host certification, operator-owned TLS/backups/supervision and dependency-topology review. No external remote, publication, deployment, production migration or provider call. Stop; Checkpoints B/C/D and post-V1 work require new explicit approval.
+
+## Historical completion — Phase 9 / Set 24, 2026-10-10
+
+**V1 release-ready under the documented deployment assumptions.** Applied DEC-756–815 and the user-approved `specs/decisions/phase-9-set-24-implementation-amendment.md`, recorded before implementation. Verified specification checkpoint `65c867d5f8d1bef03466f6bed5f6c60cbbc2786f` and prior Set 23 implementation `e6b6775`. The candidate was uncommitted at Set 24 completion and subsequently committed as `bd687d4`. Set 24 itself performed no tag, deployment, push, version bump or next-set work; the later Set 25 local checkpoint is recorded above.
 
 Full implementation/validation report: [docs/phase-9-set-24.md](docs/phase-9-set-24.md). Authoritative capability/cross-cutting matrix: [specs/features/v1-release-acceptance.md](specs/features/v1-release-acceptance.md).
 
