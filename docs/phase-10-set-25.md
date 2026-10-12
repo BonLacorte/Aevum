@@ -2,6 +2,20 @@
 
 Date: 2026-10-11. Authority: DEC-816–870 and the user's explicit Checkpoint A approvals, including exact-clone replacement, local tag transfer and the fresh disposable migration-validation database. **Aevum V1.0.0 release candidate tagged locally.** No remote publication or production deployment occurred.
 
+## Checkpoint B1 — empty private GitHub destination, 2026-10-12
+
+Authority: explicit Checkpoint B1 approval and subsequent instruction to create a new Aevum repository without using Aevum-lite. The initial lookup of `bonlacorte/aevum` resolved to the existing public `BonLacorte/Aevum-lite`, so that attempt stopped. Following renewed authorization, an authenticated owner-repository inventory confirmed no actual repository named Aevum. Aevum-lite was not modified.
+
+- GitHub CLI authentication for `github.com`: active account `BonLacorte`, state `success`; authenticated personal account matches the requested owner and has private-repository creation authority. No credentials are recorded.
+- `gh repo create bonlacorte/Aevum --private` succeeded. Canonical identity: `BonLacorte/Aevum`, repository ID `1415211468`, URL `https://github.com/BonLacorte/Aevum`, visibility **private**, default branch **master**.
+- Independent GitHub API checks returned empty branch, tag and release arrays; repository size was zero. No README, license, gitignore, template, starter commit or workflow was initialized. Remote `v1.0.0` is absent.
+- In `E:/code/Aevum-release-set25` only, added `github` with URL `https://github.com/BonLacorte/Aevum.git`. Existing local-filesystem `origin` remains `E:\code\Aevum`. `git remote -v` confirmed both fetch/push URLs; `git ls-remote --heads github` and `git ls-remote --tags github` both succeeded with zero refs.
+- `git fetch origin master` fetched only from the local filesystem repository. `refs/remotes/origin/master` is `0fff0e2e71bc2a27898c39ce0d1308571f0ad260`, the post-tag documentation commit. Checkpoint A records described below were committed there after Checkpoint A completion.
+- Local `v1.0.0` remains an annotated tag object `dfb0a5f5db8f3d561b95dd8a4fd2a8065b5c0657`, peeled candidate `bd687d4454abc2492f5c17f49219b18bdf40b384`, tree `46fa5b0a2ce400b5fcc33faab8ffae55d5e4695d`. Release clone HEAD remains that candidate, working-tree status is clean, and all 369 tracked files still match raw candidate blob bytes.
+- All three protected main-tree SHA-256 values still match the preservation values below. Only this report and `CODEX_PROGRESS.md` were updated in the main working tree for B1.
+
+**Checkpoint B1 complete: private GitHub destination created and verified empty; nothing published.** No source, branch or tag was pushed; no hosted release, deployment, infrastructure, provider call or B2 work occurred. Checkpoint B2 requires new explicit authorization. The remaining sections preserve Checkpoint A evidence and its historical stop state.
+
 ## Immutable release identity
 
 | Field                       | Verified value                                                     |

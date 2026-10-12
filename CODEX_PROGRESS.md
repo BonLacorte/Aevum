@@ -1,6 +1,14 @@
 # Aevum — Codex Progress
 
-## Current state — Phase 10 / Set 25 Checkpoint A complete, 2026-10-11
+## Current state — Phase 10 / Set 25 Checkpoint B1 complete, 2026-10-12
+
+Created the separate private GitHub repository `BonLacorte/Aevum` (ID `1415211468`, default branch `master`) under explicit B1 and renewed creation authorization. Authenticated account: `BonLacorte`. Existing public `Aevum-lite` was not modified. GitHub API branch/tag/release lists and Git advertised heads/tags are empty; remote `v1.0.0` is absent. Nothing was pushed or published.
+
+Exact release clone `E:/code/Aevum-release-set25` now has a separate `github` remote at `https://github.com/BonLacorte/Aevum.git`; local `origin` is unchanged. Local-filesystem `git fetch origin master` advanced `origin/master` to documentation commit `0fff0e2e71bc2a27898c39ce0d1308571f0ad260`. The earlier Checkpoint A reporting changes were committed there. Detached candidate HEAD, annotated tag object, peeled candidate and tree below remain unchanged; clean clone and all 369 raw tracked blob matches verified. Protected main-tree file hashes remain unchanged. B1 updated only this progress record and `docs/phase-10-set-25.md` in the main tree, outside the tagged candidate.
+
+**Checkpoint B1 complete: private GitHub destination created and verified empty; nothing published.** Stop before B2, hosted release, deployment, infrastructure, provider calls or post-V1 work. Full sanitized evidence: [Set 25 report](docs/phase-10-set-25.md).
+
+## Historical completion — Phase 10 / Set 25 Checkpoint A, 2026-10-11
 
 **Aevum V1.0.0 release candidate tagged locally.** Applied DEC-816–870 and the explicit local-checkpoint, exact-clone, fresh disposable database and local tag-transfer approvals. Ordinary unsigned annotated `v1.0.0` has tag object `dfb0a5f5db8f3d561b95dd8a4fd2a8065b5c0657`, peels to `bd687d4454abc2492f5c17f49219b18bdf40b384`, and selects tree `46fa5b0a2ce400b5fcc33faab8ffae55d5e4695d`. Identical object verified in the exact release clone and main local repository. No new source commit or version bump.
 
