@@ -1,6 +1,14 @@
 # Aevum — Codex Progress
 
-## Current state — Phase 10 / Set 25 Checkpoint B1 complete, 2026-10-12
+## Current state — Phase 10 / Set 25 Checkpoint B2 complete, 2026-10-12
+
+**V1.0.0 released.** Explicit B2 approval authorized publication to private `BonLacorte/Aevum` only. From the clean exact release clone, an atomic push published committed master `cc9f82140635af6610ff1f0bcf007d9c9d120256` and unchanged annotated `v1.0.0` object `dfb0a5f5db8f3d561b95dd8a4fd2a8065b5c0657`. Remote peeled V1 commit is `bd687d4454abc2492f5c17f49219b18bdf40b384`; its tree is `46fa5b0a2ce400b5fcc33faab8ffae55d5e4695d`. Exact remote identities were verified after push and after release creation. GitHub remains private, default branch `master`.
+
+[Aevum v1.0.0](https://github.com/BonLacorte/Aevum/releases/tag/v1.0.0), release ID `410351865`, was published at `2026-10-12T08:08:54Z` from the verified existing tag with unchanged reviewed UTF-8 notes. Draft and prerelease are both false; no assets were attached. Aevum-lite was untouched. Protected main-tree files retain all three recorded SHA-256 values, and the release clone remains clean. No deployment, infrastructure/DNS, database mutation, live Google/OpenAI/embedding call, dependency update or post-V1 work occurred.
+
+B2 evidence changes are limited to this file and [the Set 25 report](docs/phase-10-set-25.md), **uncommitted and unpushed** for review. No tag amendment or additional publication is authorized. Stop after B2. Earlier checkpoint statements below describe their historical state.
+
+## Historical completion — Phase 10 / Set 25 Checkpoint B1, 2026-10-12
 
 Created the separate private GitHub repository `BonLacorte/Aevum` (ID `1415211468`, default branch `master`) under explicit B1 and renewed creation authorization. Authenticated account: `BonLacorte`. Existing public `Aevum-lite` was not modified. GitHub API branch/tag/release lists and Git advertised heads/tags are empty; remote `v1.0.0` is absent. Nothing was pushed or published.
 

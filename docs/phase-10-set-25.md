@@ -2,6 +2,31 @@
 
 Date: 2026-10-11. Authority: DEC-816–870 and the user's explicit Checkpoint A approvals, including exact-clone replacement, local tag transfer and the fresh disposable migration-validation database. **Aevum V1.0.0 release candidate tagged locally.** No remote publication or production deployment occurred.
 
+## Checkpoint B2 — private GitHub publication complete, 2026-10-12
+
+Authority: explicit Checkpoint B2 publication approval. Published only committed objects from `E:/code/Aevum-release-set25`, with the main working tree excluded. Authenticated account `BonLacorte`; destination `BonLacorte/Aevum` remained **private** throughout. `BonLacorte/Aevum-lite` was untouched.
+
+Preflight verified the canonical GitHub remote URL, empty advertised heads/tags, no releases, and absence of remote `v1.0.0`. An initial authentication guard did not pass; a fresh sanitized status check and repeated complete preflight passed before any external mutation. Local-filesystem `git fetch origin master` refreshed the clone to the exact main committed master SHA below. Main status contained only the three protected unstaged files; the clone remained clean. The unchanged unsigned annotated tag, exact annotation hash and candidate ancestry passed. Reviewed release notes were valid UTF-8 and byte-identical to committed master; they were not rewritten.
+
+`git push --atomic github refs/remotes/origin/master:refs/heads/master refs/tags/v1.0.0:refs/tags/v1.0.0` succeeded without force or fallback. Immediate and post-release verification confirmed:
+
+| Published identity | Verified value |
+| --- | --- |
+| Repository | `BonLacorte/Aevum`, private |
+| Remote master | `cc9f82140635af6610ff1f0bcf007d9c9d120256` |
+| Annotated tag object | `dfb0a5f5db8f3d561b95dd8a4fd2a8065b5c0657` |
+| Peeled V1 commit | `bd687d4454abc2492f5c17f49219b18bdf40b384` |
+| Candidate tree, also verified through GitHub | `46fa5b0a2ce400b5fcc33faab8ffae55d5e4695d` |
+| Default branch | `master`, established automatically; no settings edit needed |
+| Release ID / name | `410351865` / `Aevum v1.0.0` |
+| Release tag / state | `v1.0.0`; draft `false`, prerelease `false` |
+| Published at | `2026-10-12T08:08:54Z` |
+| Attached assets | Zero |
+
+Hosted release: [Aevum v1.0.0](https://github.com/BonLacorte/Aevum/releases/tag/v1.0.0). Immediately before creation, the release list was still empty. Creation used `--verify-tag` and the unchanged reviewed notes file; hosted notes were verified against that file. No binaries, logs, databases, backups, configuration, build output or credentials were attached. Remote tag identities were rechecked afterward, and no tag was recreated or moved.
+
+All three protected main-working-tree SHA-256 values remain identical to the Checkpoint A preservation values below. Release clone status remains clean. B2 reporting changes are limited to this file and `CODEX_PROGRESS.md`, left **uncommitted and unpushed** for review. Checkpoint A/B1 statements below remain historical facts. No deployment, hosting provisioning, DNS, production migration, database mutation, live Google/OpenAI/embedding call, dependency update or post-V1 implementation occurred. B2 is complete; stop before any further checkpoint.
+
 ## Checkpoint B1 — empty private GitHub destination, 2026-10-12
 
 Authority: explicit Checkpoint B1 approval and subsequent instruction to create a new Aevum repository without using Aevum-lite. The initial lookup of `bonlacorte/aevum` resolved to the existing public `BonLacorte/Aevum-lite`, so that attempt stopped. Following renewed authorization, an authenticated owner-repository inventory confirmed no actual repository named Aevum. Aevum-lite was not modified.
